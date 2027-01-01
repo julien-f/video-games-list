@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { compare, parseList, playedGames } from './played-games.mjs'
+import { compare, hints, parseList, playedGames, playshelfGames, steamGames } from './played-games.mjs'
 
 const compareNames = (content, games) => {
   const { missing, unsure } = compare(
@@ -54,18 +54,42 @@ test('ignore les envies des archives', () => {
 })
 
 test('filtre par date et temps de jeu, du plus ancien au plus récent', () => {
-  const at = day => Date.parse(`${day}T12:00Z`) / 1000
-  const data = {
-    games: [1, 2, 3, 4].map(appid => ({ appid, name: `Jeu ${appid}` })),
-    playtime: { 1: { me: 120 }, 2: { me: 60 }, 3: { me: 59 }, 4: { me: 600 } },
-    lastPlayed: { 1: { me: at('2026-06-01') }, 2: { me: at('2026-03-01') }, 3: { me: at('2026-06-01') }, 4: { me: at('2025-06-01') } },
-  }
+  const games = [
+    { appid: 1, hours: 2, lastPlayed: new Date('2026-06-01') },
+    { appid: 2, hours: 1, lastPlayed: new Date('2026-03-01') },
+    { appid: 3, hours: 0.9, lastPlayed: new Date('2026-06-01') },
+    { appid: 4, hours: 10, lastPlayed: new Date('2025-06-01') },
+    { appid: 5, hours: 10, lastPlayed: undefined },
+  ]
   const options = { since: new Date('2026-01-01'), minHours: 1 }
-  assert.deepEqual(playedGames(data, 'me', options).map(g => g.appid), [2, 1])
+  assert.deepEqual(playedGames(games, options).map(g => g.appid), [2, 1])
 })
 
-test('échoue si la réponse est vide ou a changé de forme', () => {
-  const options = { since: new Date(0), minHours: 0 }
-  assert.throws(() => playedGames({ games: [], playtime: {}, lastPlayed: {} }, 'me', options), /inattendue/)
-  assert.throws(() => playedGames({ games: [{ appid: 1, name: 'A' }], playtime: {}, lastPlayed: {} }, 'me', options), /jeu 1/)
+test('lit les parties Steam, jeux empruntés compris', () => {
+  const sessions = {
+    games: [
+      { appid: 1, playtime_forever: 90, first_playtime: 1000, last_playtime: 2000 },
+      { appid: 2, playtime_forever: 60, first_playtime: 0, last_playtime: 3000 },
+    ],
+  }
+  assert.deepEqual(steamGames(sessions, { games: [{ appid: 1, name: 'A' }, { appid: 3, name: 'C' }] }), [
+    { appid: 1, name: 'A', hours: 1.5, firstPlayed: new Date(1e6), lastPlayed: new Date(2e6) },
+    { appid: 2, name: undefined, hours: 1, firstPlayed: undefined, lastPlayed: new Date(3e6) },
+  ])
+})
+
+test('donne des indices sur le début, la sortie et la fin', () => {
+  const game = { hours: 6, firstPlayed: new Date(2025, 5), lastPlayed: new Date(2026, 5) }
+  const details = { meta: { type: 'game', releaseDate: 'Oct 22, 2019' }, hltb: { main: 5.5 } }
+  assert.equal(hints(game, details), 'commencé en 2025 ; sortie : Oct 22, 2019 ; histoire : 5.5 h, peut-être terminé')
+  assert.equal(hints({ ...game, hours: 5, firstPlayed: game.lastPlayed }, details), 'sortie : Oct 22, 2019 ; histoire : 5.5 h')
+  assert.equal(hints({ ...game, firstPlayed: undefined }, { meta: { type: 'demo' }, hltb: null }), 'demo')
+  assert.equal(hints({ ...game, firstPlayed: undefined }, undefined), '')
+})
+
+test('échoue si une réponse est vide ou a changé de forme', () => {
+  assert.throws(() => playshelfGames({ games: [], playtime: {}, lastPlayed: {} }, 'me'), /inattendue/)
+  assert.throws(() => playshelfGames({ games: [{ appid: 1, name: 'A' }], playtime: {}, lastPlayed: {} }, 'me'), /jeu 1/)
+  assert.throws(() => steamGames({}, { games: [] }), /inattendue/)
+  assert.throws(() => steamGames({ games: [{ appid: 1 }] }, { games: [] }), /jeu 1/)
 })
