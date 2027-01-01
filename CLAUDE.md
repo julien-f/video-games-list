@@ -14,7 +14,7 @@ Chaque information n'a qu'une place ; ailleurs, mettre un lien.
 
 ## Format
 
-- Modèle : les entrées de [2026](2026.md). Ne pas convertir 2022 et 2023, qui ont un format plus ancien.
+- Modèle : les entrées de [2026](2026.md). Ne pas convertir 2022, 2023 et [avant-2022](avant-2022.md), qui ont un format plus ancien.
 - Lien du titre : Wikipédia de préférence, sinon Steam ou le site officiel.
 - Entre parenthèses après le titre, si utile : _en cours_, _en pause_ ou _abandonné_, plateforme, avec qui.
 - Impressions en sous-liste, indentée de 3 espaces par niveau.
