@@ -18,7 +18,7 @@ test('les ancres suivent celles de GitHub', () => {
 test('remplace la partie générée, sans les sections vides', () => {
   const lists = [...parseList('2023.md', '- Tunic (20h) ⭐'), ...parseList('2026.md', '# 2026\n\n## Hades\n\n⭐ _deuxième fois_\n')]
   const [start, end] = ['<!-- Généré par `node outil/update-readme.mjs`, ne pas modifier -->', '<!-- Fin de la partie générée -->']
-  assert.equal(updateReadme(`avant\n${start}\nvieux\n${end}\naprès`, lists), `avant
+  assert.equal(updateReadme(`[2026](2026.md) (9 jeux)\n${start}\nvieux\n${end}\naprès`, lists), `[2026](2026.md) (1 jeu)
 ${start}
 
 ## Coups de cœur

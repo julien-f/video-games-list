@@ -9,5 +9,5 @@
   - Xbox : `OPENXBL_API_KEY=<clé>`, gratuite sur [OpenXBL](https://xbl.io), service tiers auquel on connecte son compte Microsoft.
   - Switch et Switch 2 : `node outil/played-games.mjs --nintendo-login`, dans un terminal, ajoute `NINTENDO_SESSION_TOKEN` ; à refaire tous les 2 ans environ. API non officielle, qui peut changer ; une partie peut mettre un jour à y apparaître.
   - PlayStation (PS4 et PS5, pas PS3) : `PSN_NPSSO=<code>`. Se connecter sur [playstation.com](https://www.playstation.com), puis ouvrir [cette page](https://ca.account.sony.com/api/v1/ssocookie) dans le même navigateur et copier la valeur de `npsso`. À refaire tous les 2 mois environ. API non officielle, qui peut changer. Ce code ouvre le compte comme un mot de passe : ne le mettre que dans `.env`, en accès réservé (`chmod 600 .env`).
-- `node outil/update-readme.mjs` met à jour dans le [README](../README.md) les jeux _en cours_, _en pause_ et les coups de cœur.
+- `node outil/update-readme.mjs` met à jour dans le [README](../README.md) le nombre de jeux par année, les jeux _en cours_, _en pause_ et les coups de cœur.
 - Tests : `node --test` ; ils échouent aussi si le README n'est pas à jour.

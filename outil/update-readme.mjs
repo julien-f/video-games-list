@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Met à jour dans le README les jeux en cours, en pause et les coups de cœur, d'après les listes.
+// Met à jour dans le README le nombre de jeux par année, les jeux en cours, en pause et les coups de cœur, d'après les listes.
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -34,7 +34,15 @@ const byFile = entries =>
     .map(([file, group]) => `- **${file.replace('.md', '').replace('-', ' ')}** : ${group.map(e => `[${e.title}](${e.link})`).join(', ')}`)
     .join('\n')
 
-export function updateReadme(readme, lists) {
+// Le nombre de jeux suit le lien vers chaque année.
+const addCounts = (readme, lists) =>
+  readme.replace(/(\[\d{4}\]\((\d{4}\.md)\))(?: \(\d+ jeux?\))?/g, (_, link, file) => {
+    const count = lists.filter(e => e.file === file).length
+    return `${link} (${count} ${count > 1 ? 'jeux' : 'jeu'})`
+  })
+
+export function updateReadme(content, lists) {
+  const readme = addCounts(content, lists)
   const start = readme.indexOf(START)
   const end = readme.indexOf(END)
   if (start === -1 || end < start) throw new Error('commentaires de la partie générée absents du README')
