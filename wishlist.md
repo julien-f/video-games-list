@@ -33,7 +33,7 @@
 1. [Crow Country](https://store.steampowered.com/app/1996010/Crow_Country/)
 1. [Silent Hill 2](https://en.wikipedia.org/wiki/Silent_Hill_2_(2024_video_game))
 1. [Isles of Sea and Sky](https://store.steampowered.com/app/1233070/Isles_of_Sea_and_Sky/) ([Game Maker's Toolkit](https://youtu.be/VD9TX9qGQOo))
-1. [Windblown](https://store.steampowered.com/app/1911610/Windblown/) ([At0mium](https://youtu.be/HfLUnWXRmig), [ExServ](https://www.youtube.com/watch?v=0-L3Eg6ukFE)))
+1. [Windblown](https://store.steampowered.com/app/1911610/Windblown/) ([At0mium](https://youtu.be/HfLUnWXRmig), [ExServ](https://www.youtube.com/watch?v=0-L3Eg6ukFE))
 1. [Lorelei and the Laser Eyes](https://store.steampowered.com/app/2008920/Lorelei_and_the_Laser_Eyes/) ([Origami](https://youtu.be/rDus14qFMSA?t=4727), [Suliven Gaming](https://www.youtube.com/live/LAi4mvWGGZg?t=4987)) (à jouer avec un carnet)
 1. [UFO 50](https://store.steampowered.com/app/1147860/UFO_50/)
 1. [Beyond Galaxyland](https://store.steampowered.com/app/1543710/Beyond_Galaxyland/) ([Les Indécrottables](https://www.youtube.com/live/RMACHv3ROwU?si=trNr-bnoIL52iRQX&t=6682))
