@@ -1,7 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { compare, hints, parseIgnored, parseList, playedGames, playshelfGames, steamGames } from './played-games.mjs'
+import {
+  compare,
+  format,
+  hints,
+  parseIgnored,
+  parseList,
+  playedGames,
+  playshelfGames,
+  setEnv,
+  steamGames,
+  switchGames,
+  xboxGames,
+  xboxHours,
+} from './played-games.mjs'
 
 const compareNames = (content, games) => {
   const { missing, unsure } = compare(
@@ -25,6 +38,15 @@ test('reconnaît un jeu par lien Steam, titre ou titre Wikipédia', () => {
     { appid: 3, name: 'Absent' },
   ]
   assert.deepEqual(compareNames(content, games), { missing: ['Absent'], unsure: [] })
+})
+
+test('compare par titre un jeu sans appid', () => {
+  const games = [
+    { id: 'xbox:1', name: 'CloverPit' },
+    { id: 'xbox:2', name: 'Halo' },
+    { id: 'xbox:3', name: 'Hellblade II: Senua’s Saga' },
+  ]
+  assert.deepEqual(compareNames("1. Clover Pit (en cours, Xbox)\n1. Senua's Saga: Hellblade II", games), { missing: ['Halo'], unsure: [] })
 })
 
 test('met à part les éditions et les suites', () => {
@@ -54,8 +76,12 @@ test('ignore les envies des archives', () => {
 })
 
 test('lit les jeux ignorés, avec ou sans raison', () => {
-  const content = '# commentaire\n\n1 Jeu A (démo)\n2 Jeu B\n'
-  assert.deepEqual([...parseIgnored(content)], [[1, 'Jeu A'], [2, 'Jeu B']])
+  const content = '# commentaire\n\n1 Jeu A (démo)\n2 Jeu B\nswitch:01AB Jeu C\n'
+  assert.deepEqual([...parseIgnored(content)], [
+    ['steam:1', 'Jeu A'],
+    ['steam:2', 'Jeu B'],
+    ['switch:01ab', 'Jeu C'],
+  ])
   assert.throws(() => parseIgnored('Jeu sans numéro'), /ligne invalide/)
 })
 
@@ -66,9 +92,10 @@ test('filtre par date et temps de jeu, du plus ancien au plus récent', () => {
     { appid: 3, hours: 0.9, lastPlayed: new Date('2026-06-01') },
     { appid: 4, hours: 10, lastPlayed: new Date('2025-06-01') },
     { appid: 5, hours: 10, lastPlayed: undefined },
+    { appid: 6, hours: undefined, lastPlayed: new Date('2026-07-01') },
   ]
   const options = { since: new Date('2026-01-01'), minHours: 1 }
-  assert.deepEqual(playedGames(games, options).map(g => g.appid), [2, 1])
+  assert.deepEqual(playedGames(games, options).map(g => g.appid), [2, 1, 6])
 })
 
 test('lit les parties Steam, jeux empruntés compris', () => {
@@ -82,6 +109,37 @@ test('lit les parties Steam, jeux empruntés compris', () => {
     { appid: 1, name: 'A', hours: 1.5, firstPlayed: new Date(1e6), lastPlayed: new Date(2e6) },
     { appid: 2, name: undefined, hours: 1, firstPlayed: undefined, lastPlayed: new Date(3e6) },
   ])
+})
+
+test('lit les jeux Xbox sans les jeux PC quelconques', () => {
+  const title = (titleId, devices, titleHistory = { lastTimePlayed: '2026-12-18T18:36:53.2005124Z' }) => ({
+    titleId, name: `Jeu ${titleId}`, type: 'Game', devices, titleHistory,
+  })
+  const titles = [title('1', ['XboxSeries']), title('2', ['PC']), title('3', ['Win32']), title('4', ['XboxOne'], null)]
+  const { games, pcOnly } = xboxGames(titles)
+  assert.deepEqual([games.map(g => g.id), pcOnly.map(g => g.id)], [['xbox:1', 'xbox:2'], ['xbox:3']])
+  assert.throws(() => xboxGames([title('1', ['PC'], { lastTimePlayed: 'hier' })]), /date inattendue/)
+  assert.throws(() => xboxGames([]), /inattendue/)
+
+  const stats = [{ titleid: '1', name: 'MinutesPlayed', value: '90' }, { titleid: '2', name: 'MinutesPlayed' }]
+  assert.deepEqual([...xboxHours({ statlistscollection: [{ stats }] })], [['1', 1.5]])
+})
+
+test('lit et affiche les jeux Switch', () => {
+  const history = {
+    titleId: '0100AB', titleName: 'Jeu', totalPlayedMinutes: 90,
+    firstPlayedAt: '2025-06-01T12:00:00Z', lastPlayedAt: '2026-06-01T12:00:00Z',
+  }
+  const [game] = switchGames({ playHistories: [history] })
+  assert.equal(format(game), '2026-06-01    1.5 h  1. Jeu (Switch)  — commencé en 2025 ; switch:0100ab')
+  assert.match(format({ ...game, hours: undefined }), / {5}\? h/)
+  assert.throws(() => switchGames({ playHistories: [{ ...history, lastPlayedAt: 1780000000 }] }), /date inattendue/)
+  assert.throws(() => switchGames({}), /inattendue/)
+})
+
+test('écrit le jeton sans toucher aux autres lignes', () => {
+  assert.equal(setEnv('A=1', 'T', 'x'), 'A=1\nT=x\n')
+  assert.equal(setEnv('T=vieux\nA=1\n\nB=2\n', 'T', 'x'), 'A=1\n\nB=2\nT=x\n')
 })
 
 test('donne des indices sur le début, la sortie et la fin', () => {

@@ -1,4 +1,5 @@
-# Jeux joués sur le compte Steam mais à ne pas lister : <appid> <nom> (<raison>)
+# Jeux joués sur les comptes mais à ne pas lister : <identifiant> <nom> (<raison>)
+# Identifiant : appid Steam, ou xbox:… ou switch:… tel qu'affiché par le script
 990080 Hogwarts Legacy (joué par Camille avant qu'elle joue sur son propre compte)
 3349210 Darwin's Paradox! Tactical Octopus Action Demo (démo)
 4407050 HYPNOS Demo (démo)

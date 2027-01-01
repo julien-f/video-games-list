@@ -1,12 +1,22 @@
 #!/usr/bin/env node
-// Liste les jeux Steam joués récemment et absents des listes, d'après Steam et Playshelf. Ne modifie aucun fichier.
+// Liste les jeux Steam, Xbox et Switch joués récemment et absents des listes. Ne modifie aucune liste.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { createHash, randomBytes } from 'node:crypto'
+import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { createInterface } from 'node:readline/promises'
+import { Writable } from 'node:stream'
 import { parseArgs } from 'node:util'
 
 const PLAYSHELF = 'https://steam.isonoe.net/api'
 const STEAM = 'https://api.steampowered.com/IPlayerService'
+const OPENXBL = 'https://xbl.io/api/v2/player'
+const NINTENDO_ACCOUNTS = 'https://accounts.nintendo.com/connect/1.0.0'
+const NINTENDO_HISTORY = 'https://app-api.znej.nintendo.com/api/v2.0/users/me/play_histories'
+// L'identifiant de l'appli Nintendo Store, seule à lire l'historique de jeu.
+const NINTENDO_CLIENT = '5c38e31cd085304b'
+const NINTENDO_REDIRECT = `npf${NINTENDO_CLIENT}://auth`
+const ENV_FILE = join(import.meta.dirname, '.env')
 const NOT_PLAYED_FILES = new Set(['CLAUDE.md', 'README.md', 'wishlist.md'])
 const NOT_PLAYED_SECTION = /^#+ *(wanted|todo)\b/i
 
@@ -17,6 +27,13 @@ const words = title =>
     .replace(/[\p{M}'’]/gu, '')
     .toLowerCase()
     .match(/[\p{L}\p{N}]+/gu) ?? []
+
+// Seuls les jeux Xbox et Switch portent un `id` ; ceux de Steam ont un `appid`.
+const idOf = game => game.id ?? `steam:${game.appid}`
+
+// Les boutiques collent parfois les mots (CloverPit) ou les inversent (Hellblade II: Senua's Saga).
+const sortWords = key => key.split(' ').sort().join(' ')
+const sameTitle = (a, b) => a.replaceAll(' ', '') === b.replaceAll(' ', '') || sortWords(a) === sortWords(b)
 
 // Les entrées de premier niveau d'un fichier : leurs titres possibles et leur appid Steam éventuel.
 export function parseList(file, content) {
@@ -39,14 +56,14 @@ export function parseList(file, content) {
   return entries
 }
 
-// Une ligne par jeu, `<appid> <nom> (<raison>)` ; une ligne mal formée échoue plutôt que d'être sautée.
+// Une ligne par jeu, `<identifiant> <nom> (<raison>)` ; une ligne mal formée échoue plutôt que d'être sautée.
 export function parseIgnored(content) {
   const ignored = new Map()
   for (const line of content.split('\n')) {
     if (line.trim() === '' || line.startsWith('#')) continue
-    const [, appid, name] = line.match(/^(\d+)\s+(.+?)(?:\s+\([^()]*\))?\s*$/) ?? []
-    if (appid === undefined) throw new Error(`ligne invalide dans ignored-games.txt : ${line}`)
-    ignored.set(Number(appid), name)
+    const [, id, name] = line.match(/^(\d+|(?:xbox|switch):\w+)\s+(.+?)(?:\s+\([^()]*\))?\s*$/i) ?? []
+    if (id === undefined) throw new Error(`ligne invalide dans ignored-games.txt : ${line}`)
+    ignored.set(id.includes(':') ? id.toLowerCase() : `steam:${id}`, name)
   }
   return ignored
 }
@@ -59,7 +76,9 @@ export function compare(games, entries) {
   const replayed = []
   for (const game of games) {
     const key = words(game.name).join(' ')
-    const listed = entries.filter(e => e.appid === game.appid || e.keys.includes(key))
+    const listed = entries.filter(
+      e => (e.appid !== undefined && e.appid === game.appid) || e.keys.some(k => sameTitle(k, key)),
+    )
     if (listed.length > 0) {
       const files = [...new Set(listed.map(e => e.file))]
       if (!files.includes(`${game.lastPlayed.getFullYear()}.md`)) replayed.push({ ...game, files })
@@ -74,7 +93,7 @@ export function compare(games, entries) {
 
 const toDate = seconds => (seconds > 0 ? new Date(seconds * 1000) : undefined)
 
-// Aucune des deux API n'a de contrat stable : mieux vaut échouer que de conclure « rien à ajouter ».
+// Aucune de ces API n'a de contrat stable : mieux vaut échouer que de conclure « rien à ajouter ».
 export function playshelfGames(data, steamId) {
   if (!Array.isArray(data?.games) || data.games.length === 0 || !data.playtime || !data.lastPlayed) {
     throw new Error('réponse inattendue de Playshelf : bibliothèque vide ou format changé')
@@ -103,9 +122,66 @@ export function steamGames(sessions, owned) {
   })
 }
 
+// Une date illisible écarterait le jeu sans bruit.
+function parseDate(source, value) {
+  const date = new Date(value)
+  if (typeof value !== 'string' || Number.isNaN(date.getTime())) throw new Error(`date inattendue de ${source} : ${value}`)
+  return date
+}
+
+// `pcOnly` : des jeux PC quelconques vus par l'appli Xbox, le plus souvent des jeux Steam.
+export function xboxGames(titles) {
+  if (!Array.isArray(titles) || titles.length === 0) {
+    throw new Error("réponse inattendue d'OpenXBL : aucun jeu ou format changé")
+  }
+  const games = []
+  const pcOnly = []
+  for (const { titleId, name, type, devices, titleHistory } of titles) {
+    if (typeof titleId !== 'string' || typeof name !== 'string' || !Array.isArray(devices)) {
+      throw new Error(`réponse inattendue d'OpenXBL pour le jeu ${titleId}`)
+    }
+    if (type !== 'Game' || !titleHistory) continue
+    const game = { id: `xbox:${titleId}`, titleId, platform: 'Xbox', name, lastPlayed: parseDate('OpenXBL', titleHistory.lastTimePlayed) }
+    if (devices.some(d => d === 'PC' || d.startsWith('Xbox'))) games.push(game)
+    else if (devices.includes('Win32')) pcOnly.push(game)
+  }
+  return { games, pcOnly }
+}
+
+// Certains jeux ne publient pas leur temps de jeu : ils sont absents du résultat.
+export function xboxHours(stats) {
+  if (!Array.isArray(stats?.statlistscollection)) throw new Error("temps de jeu inattendus d'OpenXBL")
+  return new Map(
+    stats.statlistscollection
+      .flatMap(list => list.stats ?? [])
+      .filter(s => s.name === 'MinutesPlayed' && /^\d+$/.test(s.value ?? ''))
+      .map(s => [s.titleid, Number(s.value) / 60]),
+  )
+}
+
+export function switchGames(data) {
+  if (!Array.isArray(data?.playHistories) || data.playHistories.length === 0) {
+    throw new Error('réponse inattendue de Nintendo : aucune partie ou format changé')
+  }
+  return data.playHistories.map(({ titleId, titleName, totalPlayedMinutes: minutes, firstPlayedAt, lastPlayedAt }) => {
+    if (typeof titleId !== 'string' || typeof titleName !== 'string' || typeof minutes !== 'number') {
+      throw new Error(`réponse inattendue de Nintendo pour le jeu ${titleId}`)
+    }
+    return {
+      id: `switch:${titleId.toLowerCase()}`,
+      platform: 'Switch',
+      name: titleName,
+      hours: minutes / 60,
+      firstPlayed: firstPlayedAt ? parseDate('Nintendo', firstPlayedAt) : undefined,
+      lastPlayed: parseDate('Nintendo', lastPlayedAt),
+    }
+  })
+}
+
+// Un temps de jeu inconnu n'écarte pas le jeu.
 export const playedGames = (games, { since, minHours }) =>
   games
-    .filter(g => g.hours > 0 && g.hours >= minHours && g.lastPlayed >= since)
+    .filter(g => (g.hours === undefined || (g.hours > 0 && g.hours >= minHours)) && g.lastPlayed >= since)
     .sort((a, b) => a.lastPlayed - b.lastPlayed)
 
 // Des indices pour rédiger l'entrée, jamais des certitudes.
@@ -123,9 +199,13 @@ export function hints({ hours, firstPlayed, lastPlayed }, details) {
 }
 
 // Les messages d'erreur ne citent pas l'URL : elle peut contenir la clé Steam.
-async function fetchJson(source, url, options) {
+// `refused` : quoi faire si l'identifiant est refusé.
+async function fetchJson(source, url, { refused, ...options } = {}) {
   const res = await fetch(url, { ...options, signal: AbortSignal.timeout(60_000) })
-  if (!res.ok) throw new Error(`${source} a répondu ${res.status}`)
+  if (!res.ok) {
+    const advice = refused && [400, 401, 403].includes(res.status) ? ` : ${refused}` : ''
+    throw new Error(`${source} a répondu ${res.status}${advice}`)
+  }
   return res.json()
 }
 
@@ -152,6 +232,7 @@ const fetchPlayshelf = async steamId =>
 
 // ClientGetLastPlayedTimes n'est pas documenté : Playshelf prend le relais, sans dates de première partie.
 async function fetchGames(key, steamId) {
+  if (!/^\d{17}$/.test(steamId)) throw new Error('STEAM_ID doit avoir 17 chiffres')
   if (!key) {
     console.error('STEAM_API_KEY manque : ni premières parties, ni jeux empruntés')
     return fetchPlayshelf(steamId)
@@ -164,10 +245,121 @@ async function fetchGames(key, steamId) {
   }
 }
 
+async function fetchXbox(key, since) {
+  const call = async (path, options) => {
+    const data = await fetchJson('OpenXBL', `${OPENXBL}/${path}`, {
+      refused: 'vérifier OPENXBL_API_KEY',
+      ...options,
+      headers: {
+        accept: 'application/json',
+        // Xbox refuse le « * » que fetch envoie par défaut.
+        'accept-language': 'en-US',
+        'content-type': 'application/json',
+        'x-authorization': key,
+      },
+    })
+    // OpenXBL relaie les erreurs de Xbox dans une réponse 200.
+    if (data.code !== undefined && data.code !== 200) throw new Error(`Xbox a répondu ${data.code} : ${data.content}`)
+    return data.content ?? data
+  }
+  const { xuid, titles } = await call('titleHistory')
+  const { games, pcOnly } = xboxGames(titles)
+  const recent = games.filter(g => g.lastPlayed >= since)
+  const recentPcOnly = pcOnly.filter(g => g.lastPlayed >= since)
+  if (recent.length === 0) return { games: [], pcOnly: recentPcOnly }
+  let hours = new Map()
+  try {
+    const stats = recent.map(({ titleId }) => ({ name: 'MinutesPlayed', titleId }))
+    hours = xboxHours(await call('stats', { method: 'POST', body: JSON.stringify({ xuids: [xuid], stats }) }))
+  } catch (error) {
+    console.error(`Temps de jeu Xbox inconnus : ${error.message}`)
+  }
+  return { games: recent.map(g => ({ ...g, hours: hours.get(g.titleId) })), pcOnly: recentPcOnly }
+}
+
+async function fetchSwitch(sessionToken) {
+  const refused = 'relancer node played-games.mjs --nintendo-login'
+  const { access_token: token } = await fetchJson('Nintendo', `${NINTENDO_ACCOUNTS}/api/token`, {
+    refused,
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      client_id: NINTENDO_CLIENT,
+      session_token: sessionToken,
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer-session-token',
+    }),
+  })
+  // Des titres en anglais, comme la plupart de ceux des listes.
+  const headers = { accept: 'application/json', authorization: `Bearer ${token}`, 'gentry-locale': 'en-US' }
+  return switchGames(await fetchJson('Nintendo', NINTENDO_HISTORY, { refused, headers }))
+}
+
+export function setEnv(content, name, value) {
+  const lines = content.split('\n').filter(line => !line.startsWith(`${name}=`))
+  if (lines.at(-1) === '') lines.pop()
+  return [...lines, `${name}=${value}`, ''].join('\n')
+}
+
+async function askHidden() {
+  const output = new Writable({ write: (chunk, encoding, done) => done() })
+  const rl = createInterface({ input: process.stdin, output, terminal: true })
+  rl.on('SIGINT', () => process.exit(130))
+  try {
+    return (await rl.question('')).trim()
+  } finally {
+    rl.close()
+  }
+}
+
+async function nintendoLogin() {
+  if (!process.stdin.isTTY) throw new Error('--nintendo-login est à lancer dans un terminal')
+  const state = randomBytes(36).toString('base64url')
+  const verifier = randomBytes(32).toString('base64url')
+  const url = `${NINTENDO_ACCOUNTS}/authorize?${new URLSearchParams({
+    state,
+    redirect_uri: NINTENDO_REDIRECT,
+    client_id: NINTENDO_CLIENT,
+    scope: 'openid user user.mii user.email user.links[].id',
+    response_type: 'session_token_code',
+    session_token_code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    session_token_code_challenge_method: 'S256',
+  })}`
+  console.log(`1. Ouvrir ce lien et se connecter :
+
+${url}
+
+2. Sur la page de choix du compte, ne pas cliquer sur le bouton rouge : clic droit, puis copier l'adresse du lien.
+3. Coller cette adresse ici (rien ne s'affiche), puis Entrée :`)
+  const link = await askHidden()
+  const answer = new URLSearchParams(link.slice(NINTENDO_REDIRECT.length + 1))
+  const code = answer.get('session_token_code')
+  if (!link.startsWith(`${NINTENDO_REDIRECT}#`) || !code) {
+    throw new Error(`mauvais lien : il doit commencer par ${NINTENDO_REDIRECT}#`)
+  }
+  if (answer.get('state') !== state) throw new Error("ce lien vient d'une autre connexion : recommencer")
+  const { session_token: token } = await fetchJson('Nintendo', `${NINTENDO_ACCOUNTS}/api/session_token`, {
+    refused: 'lien expiré ou déjà utilisé, recommencer',
+    method: 'POST',
+    body: new URLSearchParams({
+      client_id: NINTENDO_CLIENT,
+      session_token_code: code,
+      session_token_code_verifier: verifier,
+    }),
+  })
+  if (typeof token !== 'string') throw new Error('réponse inattendue de Nintendo : pas de jeton')
+  let content = ''
+  if (existsSync(ENV_FILE)) {
+    chmodSync(ENV_FILE, 0o600)
+    content = readFileSync(ENV_FILE, 'utf8')
+  }
+  writeFileSync(ENV_FILE, setEnv(content, 'NINTENDO_SESSION_TOKEN', token), { mode: 0o600 })
+  console.log('Connexion enregistrée dans .env, valable environ 2 ans.')
+}
+
 // Ajoute les détails Playshelf, et le nom s'il manque ; un échec ne prive que des indices.
 async function addDetails(games) {
   for (const game of games) {
-    if (game.details) continue
+    if (game.details || game.appid === undefined) continue
     try {
       game.details = await fetchJson('Playshelf', `${PLAYSHELF}/game-details/${game.appid}`)
       // Une source en échec laisse des champs vides, à ne pas prendre pour une absence d'information.
@@ -189,35 +381,66 @@ function oneYearAgo() {
   return date
 }
 
-function format(game) {
-  const { appid, name, hours, lastPlayed, details } = game
-  const line = `${isoDate(lastPlayed)} ${hours.toFixed(1).padStart(6)} h  1. [${name}](https://store.steampowered.com/app/${appid}/)`
-  const hint = hints(game, details)
+export function format(game) {
+  const { id, appid, platform, name, hours, lastPlayed, details } = game
+  const title = platform ? `${name} (${platform})` : `[${name}](https://store.steampowered.com/app/${appid}/)`
+  const line = `${isoDate(lastPlayed)} ${(hours?.toFixed(1) ?? '?').padStart(6)} h  1. ${title}`
+  const hint = [hints(game, details), id].filter(Boolean).join(' ; ')
   return hint ? `${line}  — ${hint}` : line
+}
+
+// Une source en échec ou non configurée ne prive pas des autres.
+async function fetchSources(since) {
+  const { STEAM_API_KEY, STEAM_ID, OPENXBL_API_KEY, NINTENDO_SESSION_TOKEN } = process.env
+  const sources = [
+    ['Steam', 'STEAM_ID', STEAM_ID, () => fetchGames(STEAM_API_KEY, STEAM_ID)],
+    ['Xbox', 'OPENXBL_API_KEY', OPENXBL_API_KEY, () => fetchXbox(OPENXBL_API_KEY, since)],
+    ['Switch', 'NINTENDO_SESSION_TOKEN', NINTENDO_SESSION_TOKEN, () => fetchSwitch(NINTENDO_SESSION_TOKEN)],
+  ]
+  if (sources.every(([, , value]) => !value)) throw new Error('aucune source configurée dans .env : voir le README')
+  const [steam, xbox, nintendo] = await Promise.all(
+    sources.map(async ([name, variable, value, fetchSource]) => {
+      if (!value) {
+        console.error(`${name} non configuré : ${variable} manque dans .env`)
+        return undefined
+      }
+      try {
+        return await fetchSource()
+      } catch (error) {
+        console.error(`${name} ignoré : ${error.message}`)
+        process.exitCode = 1
+        return undefined
+      }
+    }),
+  )
+  return { games: [...(steam ?? []), ...(xbox?.games ?? []), ...(nintendo ?? [])], pcOnly: xbox?.pcOnly ?? [] }
 }
 
 async function main() {
   const { values } = parseArgs({
-    options: { since: { type: 'string' }, 'min-hours': { type: 'string', default: '1' } },
+    options: {
+      since: { type: 'string' },
+      'min-hours': { type: 'string', default: '1' },
+      'nintendo-login': { type: 'boolean' },
+    },
   })
+  if (values['nintendo-login']) return nintendoLogin()
   const since = values.since === undefined ? oneYearAgo() : new Date(`${values.since}T00:00`)
   const minHours = Number(values['min-hours'])
   if (Number.isNaN(since.getTime())) throw new Error('--since attend une date AAAA-MM-JJ')
   if (Number.isNaN(minHours)) throw new Error('--min-hours attend un nombre')
 
   const dir = import.meta.dirname
-  const envFile = join(dir, '.env')
-  if (existsSync(envFile)) process.loadEnvFile(envFile)
-  const steamId = process.env.STEAM_ID
-  if (!/^\d{17}$/.test(steamId ?? '')) throw new Error('STEAM_ID (17 chiffres) manque : le définir dans .env')
+  if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE)
 
   const entries = readdirSync(dir)
     .filter(f => f.endsWith('.md') && !NOT_PLAYED_FILES.has(f))
     .flatMap(f => parseList(f, readFileSync(join(dir, f), 'utf8')))
   const ignored = parseIgnored(readFileSync(join(dir, 'ignored-games.txt'), 'utf8'))
-  const played = playedGames(await fetchGames(process.env.STEAM_API_KEY, steamId), { since, minHours })
-  const games = played.filter(g => !ignored.has(g.appid))
-  const skipped = played.filter(g => ignored.has(g.appid))
+  const { games: found, pcOnly } = await fetchSources(since)
+  const played = playedGames(found, { since, minHours })
+  const games = played.filter(g => !ignored.has(idOf(g)))
+  const skipped = played.filter(g => ignored.has(idOf(g)))
   await addDetails(games.filter(g => g.name === undefined))
   const { missing, unsure, replayed } = compare(games, entries)
   await addDetails([...missing, ...unsure, ...replayed])
@@ -230,7 +453,13 @@ async function main() {
   console.log(`\nRejoués, listés ailleurs que dans l'année de la dernière partie : ${replayed.length}`)
   for (const game of replayed) console.log(`${format(game)}  (${game.files.join(', ')})`)
   if (skipped.length > 0) {
-    console.log(`\nIgnorés : ${skipped.length} (${skipped.map(g => ignored.get(g.appid)).join(', ')})`)
+    console.log(`\nIgnorés : ${skipped.length} (${skipped.map(g => ignored.get(idOf(g))).join(', ')})`)
+  }
+  const known = [...entries, ...found.filter(g => g.name).map(g => ({ keys: [words(g.name).join(' ')] }))]
+  const pc = compare(pcOnly.filter(g => !ignored.has(idOf(g))), known)
+  const pcMissing = [...pc.missing, ...pc.unsure]
+  if (pcMissing.length > 0) {
+    console.log(`\nAutres jeux PC vus par l'appli Xbox : ${pcMissing.map(g => `${g.name} (${g.id})`).join(', ')}`)
   }
 }
 
