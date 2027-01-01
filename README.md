@@ -5,7 +5,7 @@ Les jeux auxquels j'ai joué, avec mes impressions, et ceux qui me tentent.
 ⚠️ Les impressions peuvent contenir des spoilers.
 
 - **Joués, par année**, de la dernière session de jeu la plus ancienne à la plus récente : [2026](2026.md), [2025](2025.md), [2024](2024.md), [2023](2023.md), [2022](2022.md)
-  - _en cours_ : pas encore terminé ; _abandonné_ : arrêté avant la fin
+  - _en cours_ : j'y joue en ce moment ; _en pause_ : peut-être repris plus tard ; _abandonné_ : plus envie d'y jouer
 - **Envies** : [wishlist](wishlist.md), par année de sortie
 - **Archives par console**, plus mises à jour : [NDS et GameBoy Advance](NDS.md), [PC](PC.md), [PS4](PS4.md), [Switch](Switch.md), [Wii](Wii.md), [Xbox One](Xbox%20One.md)
 
@@ -13,7 +13,7 @@ Conventions d'édition : [CLAUDE.md](CLAUDE.md).
 
 ## Retrouver les jeux à ajouter
 
-- `node played-games.mjs` affiche les jeux joués depuis un an et absents des listes, et à part ceux listés une autre année, d'après Steam, Xbox et Switch ; il ne modifie aucune liste.
+- `node played-games.mjs` affiche les jeux joués depuis un an et absents des listes, et à part ceux listés une autre année et ceux _en cours_ sans partie depuis 2 mois, d'après Steam, Xbox et Switch ; il ne modifie aucune liste.
 - Indices affichés : année de début si elle diffère, date de sortie, durée de l'histoire ; « peut-être terminé » veut seulement dire que le temps de jeu la dépasse. Sortie et durée : Steam seulement ; année de début : pas sur Xbox.
 - Jeux à ne pas lister (joués par quelqu'un d'autre sur le compte, démos…) : une ligne chacun dans [ignored-games.txt](ignored-games.txt), avec son identifiant : `steam:` suivi du numéro dans le lien, ou celui affiché pour Xbox et Switch. Avec la date de la dernière partie (`switch:0100… 2026-11-16 Cuphead`), le jeu est proposé de nouveau s'il est rejoué ensuite ; sans date, jamais.
 - Options : `--since 2026-06-01` (dernière partie depuis cette date), `--min-hours 2` (temps de jeu total, 1 h par défaut).
