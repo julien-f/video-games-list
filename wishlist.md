@@ -10,7 +10,6 @@
 1. Pragmata
 1. 007 First Light
 1. [Esoteric Ebb](https://store.steampowered.com/app/2057760/Esoteric_Ebb/)
-1. Big Walk
 1. [Cairn](https://www.thegamebakers.com/cairn/)
 1. Mina the Hollower
 1. Saros
@@ -40,7 +39,6 @@
 1. [Nine Sols](https://en.wikipedia.org/wiki/Nine_Sols) ([ExServ](https://youtu.be/1UysLhMsSTc))
 1. [Balatro](https://store.steampowered.com/app/2379780/Balatro/)
 1. Elden Ring: Shadow of the Erdtree ([ExServ](https://www.youtube.com/watch?v=EUTmBVs6lmU))
-1. Pacific Drive
 1. [Animal Well](https://store.steampowered.com/app/813230/ANIMAL_WELL/)
 1. [Penny's Big Breakaway](https://store.steampowered.com/app/1955230/Pennys_Big_Breakaway/) ([Digital Foundry](https://www.youtube.com/watch?v=qdNPlk121lk))
 1. [Botany Manor](https://store.steampowered.com/app/1425350/Botany_Manor/)

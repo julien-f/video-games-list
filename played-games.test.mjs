@@ -4,7 +4,10 @@ import { test } from 'node:test'
 import { compare, parseList, playedGames } from './played-games.mjs'
 
 const compareNames = (content, games) => {
-  const { missing, unsure } = compare(games, parseList('2026.md', content))
+  const { missing, unsure } = compare(
+    games.map(g => ({ ...g, lastPlayed: new Date(2026, 5) })),
+    parseList('2026.md', content),
+  )
   return { missing: missing.map(g => g.name), unsure: unsure.map(g => g.name) }
 }
 
@@ -33,6 +36,15 @@ test('met à part les éditions et les suites', () => {
     missing: ['Seasons'],
     unsure: ['Sea of Stars: Sunset Edition'],
   })
+})
+
+test("signale un jeu rejoué s'il n'est pas dans l'année de la dernière partie", () => {
+  const entries = [...parseList('2024.md', '- Tunic\n- Hades'), ...parseList('2026.md', '- Hades')]
+  const lastPlayed = new Date(2026, 5)
+  const games = [{ appid: 1, name: 'TUNIC', lastPlayed }, { appid: 2, name: 'Hades', lastPlayed }]
+  const { missing, unsure, replayed } = compare(games, entries)
+  assert.deepEqual([missing, unsure], [[], []])
+  assert.deepEqual(replayed.map(g => [g.name, g.files]), [['TUNIC', ['2024.md']]])
 })
 
 test('ignore les envies des archives', () => {
