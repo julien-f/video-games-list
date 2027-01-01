@@ -57,6 +57,7 @@
 1. System Shock Remake
 1. Final Fantasy XVI
 1. Street Fighter VI
+1. [Advance Wars 1+2: Re-Boot Camp](https://en.wikipedia.org/wiki/Advance_Wars_1%2B2:_Re-Boot_Camp)
 
 ## 2022
 
@@ -72,3 +73,49 @@
 1. Returnal
 1. [UNSIGHTED](https://store.steampowered.com/app/1062110/UNSIGHTED/)
 1. Wildermyth
+1. [Mass Effect Legendary Edition](https://en.wikipedia.org/wiki/Mass_Effect_Legendary_Edition)
+
+## 2019
+
+1. [New Super Mario Bros. U Deluxe](https://en.wikipedia.org/wiki/New_Super_Mario_Bros._U)
+1. [The Touryst](https://en.wikipedia.org/wiki/The_Touryst)
+1. [The Outer Worlds](https://en.wikipedia.org/wiki/The_Outer_Worlds)
+
+## 2018
+
+1. [Red Dead Redemption II](https://en.wikipedia.org/wiki/Red_Dead_Redemption_2)
+1. [Dark Souls: Remastered](https://en.wikipedia.org/wiki/Dark_Souls_(video_game))
+
+## 2017
+
+1. [Prey](https://en.wikipedia.org/wiki/Prey_(2017_video_game))
+1. [Splatoon 2](https://en.wikipedia.org/wiki/Splatoon_2)
+1. [Diablo III: Eternal Collection](https://en.wikipedia.org/wiki/Diablo_III)
+
+## 2016
+
+1. [The Last Guardian](https://en.wikipedia.org/wiki/The_Last_Guardian)
+1. [BioShock: The Collection](https://en.wikipedia.org/wiki/BioShock:_The_Collection)
+1. [Gears of War 4](https://en.wikipedia.org/wiki/Gears_of_War_4)
+
+## 2014
+
+1. [The Evil Within](https://en.wikipedia.org/wiki/The_Evil_Within)
+1. [Metro Redux](https://en.wikipedia.org/wiki/Metro_Redux)
+
+## 2012
+
+1. [Journey](https://en.wikipedia.org/wiki/Journey_(2012_video_game))
+
+## 2010
+
+1. [Donkey Kong Country Returns](https://en.wikipedia.org/wiki/Donkey_Kong_Country_Returns)
+1. [Super Mario Galaxy 2](https://en.wikipedia.org/wiki/Super_Mario_Galaxy_2)
+
+## 2007
+
+1. [Super Mario Galaxy](https://en.wikipedia.org/wiki/Super_Mario_Galaxy)
+
+## 1991
+
+1. [The Legend of Zelda: A Link to the Past](https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_A_Link_to_the_Past)

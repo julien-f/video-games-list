@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Liste les jeux Steam, Xbox et Switch joués récemment et absents des listes. Ne modifie aucune liste.
+// Liste les jeux Steam, Xbox, Switch et PlayStation joués récemment et absents des listes. Ne modifie aucune liste.
 
 import { createHash, randomBytes } from 'node:crypto'
 import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -16,9 +16,15 @@ const NINTENDO_HISTORY = 'https://app-api.znej.nintendo.com/api/v2.0/users/me/pl
 // L'identifiant de l'appli Nintendo Store, seule à lire l'historique de jeu.
 const NINTENDO_CLIENT = '5c38e31cd085304b'
 const NINTENDO_REDIRECT = `npf${NINTENDO_CLIENT}://auth`
-const ENV_FILE = join(import.meta.dirname, '.env')
+const PLAYSTATION_AUTH = 'https://ca.account.sony.com/api/authz/v3/oauth'
+const PLAYSTATION_GAMES = 'https://m.np.playstation.com/api/gamelist/v2/users/me/titles'
+// L'identifiant public de l'appli PlayStation, le même pour tous.
+const PLAYSTATION_CLIENT = '09515159-7237-4370-9b40-3806e67c0891'
+const PLAYSTATION_BASIC = 'MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A='
+const PLAYSTATION_REDIRECT = 'com.scee.psxandroid.scecompcall://redirect'
+const ROOT = join(import.meta.dirname, '..')
+const ENV_FILE = join(ROOT, '.env')
 const NOT_PLAYED_FILES = new Set(['CLAUDE.md', 'README.md', 'wishlist.md'])
-const NOT_PLAYED_SECTION = /^#+ *(wanted|todo)\b/i
 
 const words = title =>
   title
@@ -28,7 +34,7 @@ const words = title =>
     .toLowerCase()
     .match(/[\p{L}\p{N}]+/gu) ?? []
 
-// Seuls les jeux Xbox et Switch portent un `id` ; ceux de Steam ont un `appid`.
+// Les jeux de console portent un `id` ; ceux de Steam ont un `appid`.
 const idOf = game => game.id ?? `steam:${game.appid}`
 
 // Les boutiques collent parfois les mots (CloverPit) ou les inversent (Hellblade II: Senua's Saga).
@@ -38,11 +44,9 @@ const sameTitle = (a, b) => a.replaceAll(' ', '') === b.replaceAll(' ', '') || s
 // Les entrées de premier niveau d'un fichier : leurs titres possibles et leur appid Steam éventuel.
 export function parseList(file, content) {
   const entries = []
-  let played = true
   for (const line of content.split('\n')) {
-    if (line.startsWith('#')) played = !NOT_PLAYED_SECTION.test(line)
     const text = line.match(/^(?:-|\d+\.)\s+(.+)/)?.[1]
-    if (!played || text === undefined) continue
+    if (text === undefined) continue
 
     const title = text.match(/^\[([^\]]+)\]/)?.[1] ?? text.replace(/ \(.*/, '')
     const titles = [title]
@@ -62,7 +66,7 @@ export function parseIgnored(content) {
   const ignored = new Map()
   for (const line of content.split('\n')) {
     if (line.trim() === '' || line.startsWith('#')) continue
-    const [, id, until, name] = line.match(/^((?:steam|xbox|switch):\w+)\s+(?:(\d{4}-\d\d-\d\d)\s+)?(.+?)(?:\s+\([^()]*\))?\s*$/i) ?? []
+    const [, id, until, name] = line.match(/^((?:steam|xbox|switch|psn):\w+)\s+(?:(\d{4}-\d\d-\d\d)\s+)?(.+?)(?:\s+\([^()]*\))?\s*$/i) ?? []
     if (id === undefined) throw new Error(`ligne invalide dans ignored-games.txt : ${line}`)
     ignored.set(id.toLowerCase(), { name, until })
   }
@@ -198,6 +202,34 @@ export function switchGames(data) {
   })
 }
 
+// Une durée ISO 8601, comme PT228H56M33S.
+function parseHours(value) {
+  const parts = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?)?$/.exec(value)
+  if (!parts) throw new Error(`durée inattendue de PlayStation : ${value}`)
+  const [days, hours, minutes, seconds] = parts.slice(1).map(n => Number(n ?? 0))
+  return days * 24 + hours + minutes / 60 + seconds / 3600
+}
+
+export function playstationGames(titles) {
+  if (!Array.isArray(titles) || titles.length === 0) {
+    throw new Error('réponse inattendue de PlayStation : aucun jeu ou format changé')
+  }
+  // Les jeux PC sont déjà donnés par Steam.
+  return titles.filter(t => t.category !== 'pspc_game').map(({ titleId, name, playDuration, firstPlayedDateTime, lastPlayedDateTime }) => {
+    if (typeof titleId !== 'string' || typeof name !== 'string') {
+      throw new Error(`réponse inattendue de PlayStation pour le jeu ${titleId}`)
+    }
+    return {
+      id: `psn:${titleId.toLowerCase()}`,
+      platform: 'PlayStation',
+      name,
+      hours: parseHours(playDuration),
+      firstPlayed: firstPlayedDateTime ? parseDate('PlayStation', firstPlayedDateTime) : undefined,
+      lastPlayed: parseDate('PlayStation', lastPlayedDateTime),
+    }
+  })
+}
+
 // Un temps de jeu inconnu n'écarte pas le jeu.
 export const playedGames = (games, { since, minHours }) =>
   games
@@ -298,7 +330,7 @@ async function fetchXbox(key, since) {
 }
 
 async function fetchSwitch(sessionToken) {
-  const refused = 'relancer node played-games.mjs --nintendo-login'
+  const refused = 'relancer node outil/played-games.mjs --nintendo-login'
   const { access_token: token } = await fetchJson('Nintendo', `${NINTENDO_ACCOUNTS}/api/token`, {
     refused,
     method: 'POST',
@@ -312,6 +344,52 @@ async function fetchSwitch(sessionToken) {
   // Des titres en anglais, comme la plupart de ceux des listes.
   const headers = { accept: 'application/json', authorization: `Bearer ${token}`, 'gentry-locale': 'en-US' }
   return switchGames(await fetchJson('Nintendo', NINTENDO_HISTORY, { refused, headers }))
+}
+
+async function fetchPlaystation(npsso) {
+  const refused = 'PSN_NPSSO périmé ou invalide, en recoller un dans .env'
+  // fetch citerait la valeur entière en refusant un en-tête mal formé.
+  if (!/^[\w-]+$/.test(npsso)) throw new Error(refused)
+  const query = new URLSearchParams({
+    access_type: 'offline',
+    client_id: PLAYSTATION_CLIENT,
+    redirect_uri: PLAYSTATION_REDIRECT,
+    response_type: 'code',
+    scope: 'psn:mobile.v2.core psn:clientapp',
+  })
+  // Sony redirige dans tous les cas : sans `code`, c'est vers la page de connexion.
+  const res = await fetch(`${PLAYSTATION_AUTH}/authorize?${query}`, {
+    headers: { cookie: `npsso=${npsso}` },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(60_000),
+  })
+  if (res.status >= 400) throw new Error(`PlayStation a répondu ${res.status}`)
+  const location = res.headers.get('location') ?? ''
+  const code = location.startsWith(PLAYSTATION_REDIRECT) && new URLSearchParams(location.split('?')[1]).get('code')
+  if (!code) throw new Error(refused)
+  const { access_token: token } = await fetchJson('PlayStation', `${PLAYSTATION_AUTH}/token`, {
+    refused,
+    method: 'POST',
+    headers: { authorization: `Basic ${PLAYSTATION_BASIC}` },
+    body: new URLSearchParams({
+      code,
+      redirect_uri: PLAYSTATION_REDIRECT,
+      grant_type: 'authorization_code',
+      token_format: 'jwt',
+    }),
+  })
+  // Des titres en anglais, comme la plupart de ceux des listes.
+  const headers = { authorization: `Bearer ${token}`, 'accept-language': 'en-US' }
+  const titles = []
+  let total
+  for (let offset = 0, next; offset !== undefined; offset = next > offset ? next : undefined) {
+    const page = await fetchJson('PlayStation', `${PLAYSTATION_GAMES}?limit=200&offset=${offset}`, { refused, headers })
+    titles.push(...(page.titles ?? []))
+    total = page.totalItemCount
+    next = page.nextOffset
+  }
+  if (titles.length !== total) throw new Error(`liste PlayStation incomplète : ${titles.length} jeux sur ${total}`)
+  return playstationGames(titles)
 }
 
 export function setEnv(content, name, value) {
@@ -411,14 +489,15 @@ export function format(game) {
 
 // Une source en échec ou non configurée ne prive pas des autres.
 async function fetchSources(since) {
-  const { STEAM_API_KEY, STEAM_ID, OPENXBL_API_KEY, NINTENDO_SESSION_TOKEN } = process.env
+  const { STEAM_API_KEY, STEAM_ID, OPENXBL_API_KEY, NINTENDO_SESSION_TOKEN, PSN_NPSSO } = process.env
   const sources = [
     ['Steam', 'STEAM_ID', STEAM_ID, () => fetchGames(STEAM_API_KEY, STEAM_ID)],
     ['Xbox', 'OPENXBL_API_KEY', OPENXBL_API_KEY, () => fetchXbox(OPENXBL_API_KEY, since)],
     ['Switch', 'NINTENDO_SESSION_TOKEN', NINTENDO_SESSION_TOKEN, () => fetchSwitch(NINTENDO_SESSION_TOKEN)],
+    ['PlayStation', 'PSN_NPSSO', PSN_NPSSO, () => fetchPlaystation(PSN_NPSSO)],
   ]
-  if (sources.every(([, , value]) => !value)) throw new Error('aucune source configurée dans .env : voir le README')
-  const [steam, xbox, nintendo] = await Promise.all(
+  if (sources.every(([, , value]) => !value)) throw new Error('aucune source configurée dans .env : voir outil/README.md')
+  const [steam, xbox, nintendo, playstation] = await Promise.all(
     sources.map(async ([name, variable, value, fetchSource]) => {
       if (!value) {
         console.error(`${name} non configuré : ${variable} manque dans .env`)
@@ -433,7 +512,7 @@ async function fetchSources(since) {
       }
     }),
   )
-  return { games: [...(steam ?? []), ...(xbox?.games ?? []), ...(nintendo ?? [])], pcOnly: xbox?.pcOnly ?? [] }
+  return { games: [...(steam ?? []), ...(xbox?.games ?? []), ...(nintendo ?? []), ...(playstation ?? [])], pcOnly: xbox?.pcOnly ?? [] }
 }
 
 async function main() {
@@ -450,13 +529,12 @@ async function main() {
   if (Number.isNaN(since.getTime())) throw new Error('--since attend une date AAAA-MM-JJ')
   if (Number.isNaN(minHours)) throw new Error('--min-hours attend un nombre')
 
-  const dir = import.meta.dirname
   if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE)
 
-  const entries = readdirSync(dir)
+  const entries = readdirSync(ROOT)
     .filter(f => f.endsWith('.md') && !NOT_PLAYED_FILES.has(f))
-    .flatMap(f => parseList(f, readFileSync(join(dir, f), 'utf8')))
-  const ignored = parseIgnored(readFileSync(join(dir, 'ignored-games.txt'), 'utf8'))
+    .flatMap(f => parseList(f, readFileSync(join(ROOT, f), 'utf8')))
+  const ignored = parseIgnored(readFileSync(join(import.meta.dirname, 'ignored-games.txt'), 'utf8'))
   const { games: found, pcOnly } = await fetchSources(since)
   const played = playedGames(found, { since, minHours })
   const games = played

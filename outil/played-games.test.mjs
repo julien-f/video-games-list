@@ -9,6 +9,7 @@ import {
   parseIgnored,
   parseList,
   playedGames,
+  playstationGames,
   playshelfGames,
   setEnv,
   steamGames,
@@ -68,12 +69,6 @@ test("signale un jeu rejoué s'il n'est pas dans l'année de la dernière partie
   const { missing, unsure, replayed } = compare(games, entries)
   assert.deepEqual([missing, unsure], [[], []])
   assert.deepEqual(replayed.map(g => [g.name, g.files]), [['TUNIC', ['2024.md']]])
-})
-
-test('ignore les envies des archives', () => {
-  const content = '# Top games\n\n- Celeste\n\n# Wanted\n\n- Prey'
-  const games = [{ appid: 1, name: 'Celeste' }, { appid: 2, name: 'Prey' }]
-  assert.deepEqual(compareNames(content, games), { missing: ['Prey'], unsure: [] })
 })
 
 test('lit les jeux ignorés, avec ou sans raison', () => {
@@ -142,6 +137,20 @@ test('lit et affiche les jeux Switch', () => {
   assert.match(format({ ...game, hours: undefined }), / {5}\? h/)
   assert.throws(() => switchGames({ playHistories: [{ ...history, lastPlayedAt: 1780000000 }] }), /date inattendue/)
   assert.throws(() => switchGames({}), /inattendue/)
+})
+
+test('lit les jeux PlayStation sans les jeux PC', () => {
+  const title = (titleId, playDuration, category = 'ps4_game') => ({
+    titleId, name: 'Jeu', category, playDuration,
+    firstPlayedDateTime: '2020-06-01T12:00:00Z', lastPlayedDateTime: '2021-06-01T12:00:00.5Z',
+  })
+  const games = playstationGames([
+    title('CUSA1_00', 'PT228H30M'), title('PPSA2_00', 'PT45M', 'unknown'), title('CUSA3_00', 'PT36S'), title('X', 'PT1H', 'pspc_game'),
+  ])
+  assert.deepEqual(games.map(g => [g.id, g.hours]), [['psn:cusa1_00', 228.5], ['psn:ppsa2_00', 0.75], ['psn:cusa3_00', 0.01]])
+  assert.ok(isIgnored(parseIgnored('psn:CUSA1_00 Jeu'), games[0]))
+  assert.throws(() => playstationGames([title('CUSA1_00', '12 h')]), /durée inattendue/)
+  assert.throws(() => playstationGames([]), /inattendue/)
 })
 
 test('écrit le jeton sans toucher aux autres lignes', () => {
