@@ -33,6 +33,14 @@ Les jeux auxquels j'ai joué, avec mes impressions, et ceux qui me tentent.
 
 </details>
 
+## Coups de cœur
+
+- **2026** : [The Wolf Among Us](2026.md#the-wolf-among-us), [Promenade](2026.md#promenade), [The Legend of Zelda: Ocarina of Time](2026.md#the-legend-of-zelda-ocarina-of-time)
+- **2025** : [Outer Wilds: Echoes of the Eye](2025.md#outer-wilds-echoes-of-the-eye), [The Holy Gosh Darn](2025.md#the-holy-gosh-darn), [Before your Eyes](2025.md#before-your-eyes), [Dispatch](2025.md#dispatch)
+- **2024** : [The Last of Us Part 2](2024.md#the-last-of-us-part-2), [Chants of Sennaar](2024.md#chants-of-sennaar), [Astro Bot](2024.md#astro-bot)
+- **2022** : [Outer Wilds](2022.md), [Tunic](2022.md)
+- [Favoris d'avant 2022](avant-2022.md)
+
 <!-- Fin de la partie générée -->
 
 ## Modifier les listes
