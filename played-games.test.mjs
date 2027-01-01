@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { compare, hints, parseList, playedGames, playshelfGames, steamGames } from './played-games.mjs'
+import { compare, hints, parseIgnored, parseList, playedGames, playshelfGames, steamGames } from './played-games.mjs'
 
 const compareNames = (content, games) => {
   const { missing, unsure } = compare(
@@ -51,6 +51,12 @@ test('ignore les envies des archives', () => {
   const content = '# Top games\n\n- Celeste\n\n# Wanted\n\n- Prey'
   const games = [{ appid: 1, name: 'Celeste' }, { appid: 2, name: 'Prey' }]
   assert.deepEqual(compareNames(content, games), { missing: ['Prey'], unsure: [] })
+})
+
+test('lit les jeux ignorés, avec ou sans raison', () => {
+  const content = '# commentaire\n\n1 Jeu A (démo)\n2 Jeu B\n'
+  assert.deepEqual([...parseIgnored(content)], [[1, 'Jeu A'], [2, 'Jeu B']])
+  assert.throws(() => parseIgnored('Jeu sans numéro'), /ligne invalide/)
 })
 
 test('filtre par date et temps de jeu, du plus ancien au plus récent', () => {
