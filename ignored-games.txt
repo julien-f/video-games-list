@@ -1,13 +1,14 @@
-# Jeux joués sur les comptes mais à ne pas lister : <identifiant> <nom> (<raison>)
+# Jeux joués sur les comptes mais à ne pas lister : <identifiant> [<dernière partie>] <nom> (<raison>)
 # Identifiant : appid Steam, ou xbox:… ou switch:… tel qu'affiché par le script
+# Avec une date, le jeu est proposé de nouveau s'il est rejoué ensuite ; sans date, jamais
 990080 Hogwarts Legacy (joué par Camille avant qu'elle joue sur son propre compte)
 3349210 Darwin's Paradox! Tactical Octopus Action Demo (démo)
 4407050 HYPNOS Demo (démo)
 xbox:1659804324 Ori and the Will of the Wisps (joué par Camille)
-xbox:1984127659 The Planet Crafter (dernière partie le 2026-11-22)
-xbox:1792405589 Sledding Game (à peine lancé, dernière partie le 2026-12-04)
-xbox:2064168993 Age of Empires II: Definitive Edition (dernière partie le 2026-12-29)
-switch:010093801237c000 Metroid Dread (relancé pour tester, dernière partie le 2026-09-16)
-switch:0100a5c00d162000 Cuphead (dernière partie le 2026-11-16)
-switch:01000b900d8b0000 Cadence of Hyrule (dernière partie le 2026-03-22)
-switch:0100152000022000 Mario Kart 8 Deluxe (dernière partie le 2026-11-09)
+xbox:1984127659 2026-11-22 The Planet Crafter
+xbox:1792405589 2026-12-04 Sledding Game (à peine lancé)
+xbox:2064168993 2026-12-29 Age of Empires II: Definitive Edition
+switch:010093801237c000 2026-09-16 Metroid Dread (relancé pour tester)
+switch:0100a5c00d162000 2026-11-16 Cuphead
+switch:01000b900d8b0000 2026-03-22 Cadence of Hyrule
+switch:0100152000022000 2026-11-09 Mario Kart 8 Deluxe

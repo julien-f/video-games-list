@@ -56,16 +56,22 @@ export function parseList(file, content) {
   return entries
 }
 
-// Une ligne par jeu, `<identifiant> <nom> (<raison>)` ; une ligne mal formée échoue plutôt que d'être sautée.
+// Une ligne par jeu, `<identifiant> [<dernière partie>] <nom> (<raison>)` ; une ligne mal formée échoue plutôt que d'être sautée.
 export function parseIgnored(content) {
   const ignored = new Map()
   for (const line of content.split('\n')) {
     if (line.trim() === '' || line.startsWith('#')) continue
-    const [, id, name] = line.match(/^(\d+|(?:xbox|switch):\w+)\s+(.+?)(?:\s+\([^()]*\))?\s*$/i) ?? []
+    const [, id, until, name] = line.match(/^(\d+|(?:xbox|switch):\w+)\s+(?:(\d{4}-\d\d-\d\d)\s+)?(.+?)(?:\s+\([^()]*\))?\s*$/i) ?? []
     if (id === undefined) throw new Error(`ligne invalide dans ignored-games.txt : ${line}`)
-    ignored.set(id.includes(':') ? id.toLowerCase() : `steam:${id}`, name)
+    ignored.set(id.includes(':') ? id.toLowerCase() : `steam:${id}`, { name, until })
   }
   return ignored
+}
+
+// Un jeu ignoré avec une date revient s'il a été rejoué depuis ; sans date, il reste ignoré.
+export function isIgnored(ignored, game) {
+  const entry = ignored.get(idOf(game))
+  return entry !== undefined && (entry.until === undefined || isoDate(game.lastPlayed) <= entry.until)
 }
 
 // `missing` : rien de ressemblant dans les listes ; `unsure` : un titre commence par l'autre (édition, suite, DLC) ;
@@ -382,10 +388,10 @@ function oneYearAgo() {
 }
 
 export function format(game) {
-  const { id, appid, platform, name, hours, lastPlayed, details } = game
+  const { id, appid, platform, name, hours, lastPlayed, ignoredUntil, details } = game
   const title = platform ? `${name} (${platform})` : `[${name}](https://store.steampowered.com/app/${appid}/)`
   const line = `${isoDate(lastPlayed)} ${(hours?.toFixed(1) ?? '?').padStart(6)} h  1. ${title}`
-  const hint = [hints(game, details), id].filter(Boolean).join(' ; ')
+  const hint = [ignoredUntil && `rejoué, ignoré jusqu'au ${ignoredUntil}`, hints(game, details), id].filter(Boolean).join(' ; ')
   return hint ? `${line}  — ${hint}` : line
 }
 
@@ -439,8 +445,10 @@ async function main() {
   const ignored = parseIgnored(readFileSync(join(dir, 'ignored-games.txt'), 'utf8'))
   const { games: found, pcOnly } = await fetchSources(since)
   const played = playedGames(found, { since, minHours })
-  const games = played.filter(g => !ignored.has(idOf(g)))
-  const skipped = played.filter(g => ignored.has(idOf(g)))
+  const games = played
+    .filter(g => !isIgnored(ignored, g))
+    .map(g => ({ ...g, ignoredUntil: ignored.get(idOf(g))?.until }))
+  const skipped = played.filter(g => isIgnored(ignored, g))
   await addDetails(games.filter(g => g.name === undefined))
   const { missing, unsure, replayed } = compare(games, entries)
   await addDetails([...missing, ...unsure, ...replayed])
@@ -453,10 +461,10 @@ async function main() {
   console.log(`\nRejoués, listés ailleurs que dans l'année de la dernière partie : ${replayed.length}`)
   for (const game of replayed) console.log(`${format(game)}  (${game.files.join(', ')})`)
   if (skipped.length > 0) {
-    console.log(`\nIgnorés : ${skipped.length} (${skipped.map(g => ignored.get(idOf(g))).join(', ')})`)
+    console.log(`\nIgnorés : ${skipped.length} (${skipped.map(g => ignored.get(idOf(g)).name).join(', ')})`)
   }
   const known = [...entries, ...found.filter(g => g.name).map(g => ({ keys: [words(g.name).join(' ')] }))]
-  const pc = compare(pcOnly.filter(g => !ignored.has(idOf(g))), known)
+  const pc = compare(pcOnly.filter(g => !isIgnored(ignored, g)), known)
   const pcMissing = [...pc.missing, ...pc.unsure]
   if (pcMissing.length > 0) {
     console.log(`\nAutres jeux PC vus par l'appli Xbox : ${pcMissing.map(g => `${g.name} (${g.id})`).join(', ')}`)

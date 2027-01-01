@@ -5,6 +5,7 @@ import {
   compare,
   format,
   hints,
+  isIgnored,
   parseIgnored,
   parseList,
   playedGames,
@@ -76,13 +77,19 @@ test('ignore les envies des archives', () => {
 })
 
 test('lit les jeux ignorés, avec ou sans raison', () => {
-  const content = '# commentaire\n\n1 Jeu A (démo)\n2 Jeu B\nswitch:01AB Jeu C\n'
+  const content = '# commentaire\n\n1 Jeu A (démo)\n2 Jeu B\nswitch:01AB 2026-06-01 Jeu C\n'
   assert.deepEqual([...parseIgnored(content)], [
-    ['steam:1', 'Jeu A'],
-    ['steam:2', 'Jeu B'],
-    ['switch:01ab', 'Jeu C'],
+    ['steam:1', { name: 'Jeu A', until: undefined }],
+    ['steam:2', { name: 'Jeu B', until: undefined }],
+    ['switch:01ab', { name: 'Jeu C', until: '2026-06-01' }],
   ])
   assert.throws(() => parseIgnored('Jeu sans numéro'), /ligne invalide/)
+})
+
+test('un jeu ignoré avec une date revient s\'il est rejoué', () => {
+  const ignored = parseIgnored('1 Jeu A\n2 2026-06-01 Jeu B')
+  const on = (appid, day) => isIgnored(ignored, { appid, lastPlayed: new Date(2026, 5, day, 20) })
+  assert.deepEqual([on(1, 2), on(2, 1), on(2, 2), on(3, 1)], [true, true, false, false])
 })
 
 test('filtre par date et temps de jeu, du plus ancien au plus récent', () => {
