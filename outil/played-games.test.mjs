@@ -53,13 +53,14 @@ test('lit un jeu par titre, sans prendre les impressions pour des jeux', () => {
 
 ## Tunic
 
-- pas _en cours_
+1. pas _en cours_
 `
   const pick = e => [e.title, e.heading, e.playing, e.paused, e.starred]
   assert.deepEqual(parseList('2026.md', content).map(pick), [
     ['The Hex', 'The Hex, Chapter 1', true, false, true],
     ['Tunic', 'Tunic', false, false, false],
   ])
+  assert.throws(() => parseList('2026.md', content.slice(1)), /doit commencer/)
   assert.deepEqual(parseList('avant-2022.md', '# Avant\n\n## NDS\n\n- Zelda (en pause)').map(e => [e.title, e.paused]), [['Zelda', true]])
 })
 

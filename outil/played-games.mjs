@@ -44,6 +44,7 @@ const sameTitle = (a, b) => a.replaceAll(' ', '') === b.replaceAll(' ', '') || s
 // Les jeux d'un fichier : un par titre `## ` sous un `# <année>`, sinon un par élément de liste de premier niveau.
 export function parseList(file, content) {
   const byHeading = /^# \d{4}\s*\n/.test(content)
+  if (!byHeading && /^## \[/m.test(content)) throw new Error(`${file} doit commencer par « # <année> »`)
   const entries = []
   const lines = content.split('\n')
   for (const [i, line] of lines.entries()) {
@@ -58,8 +59,8 @@ export function parseList(file, content) {
 
     const appid = text.match(/store\.steampowered\.com\/app\/(\d+)/)?.[1]
     // La ligne d'infos suit le titre, sauf si c'est déjà une impression ou le jeu suivant.
-    const info = byHeading ? (lines.slice(i + 1).find(l => l.trim() !== '')?.match(/^(?!- |#).*/)?.[0] ?? '') : text
-    const notes = byHeading ? info.replace(/\[[^\]]*\]\([^)]*\)/g, '') : (info.match(/\([^()]*\)/g) ?? []).join(' ')
+    const info = byHeading ? (lines.slice(i + 1).find(l => l.trim() !== '')?.match(/^(?![-*] |\d+\. |#).*/)?.[0] ?? '') : text
+    const notes = (info.replace(/\]\([^)]*\)/g, ']').match(byHeading ? /_[^_]+_/g : /\([^()]*\)/g) ?? []).join(' ')
     entries.push({
       file,
       title,
