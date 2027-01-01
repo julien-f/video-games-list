@@ -39,6 +39,18 @@ export function parseList(file, content) {
   return entries
 }
 
+// Une ligne par jeu, `<appid> <nom> (<raison>)` ; une ligne mal formée échoue plutôt que d'être sautée.
+export function parseIgnored(content) {
+  const ignored = new Map()
+  for (const line of content.split('\n')) {
+    if (line.trim() === '' || line.startsWith('#')) continue
+    const [, appid, name] = line.match(/^(\d+)\s+(.+?)(?:\s+\([^()]*\))?\s*$/) ?? []
+    if (appid === undefined) throw new Error(`ligne invalide dans ignored-games.txt : ${line}`)
+    ignored.set(Number(appid), name)
+  }
+  return ignored
+}
+
 // `missing` : rien de ressemblant dans les listes ; `unsure` : un titre commence par l'autre (édition, suite, DLC) ;
 // `replayed` : listé, mais pas dans le fichier de l'année de la dernière partie.
 export function compare(games, entries) {
@@ -202,7 +214,10 @@ async function main() {
   const entries = readdirSync(dir)
     .filter(f => f.endsWith('.md') && !NOT_PLAYED_FILES.has(f))
     .flatMap(f => parseList(f, readFileSync(join(dir, f), 'utf8')))
-  const games = playedGames(await fetchGames(process.env.STEAM_API_KEY, steamId), { since, minHours })
+  const ignored = parseIgnored(readFileSync(join(dir, 'ignored-games.txt'), 'utf8'))
+  const played = playedGames(await fetchGames(process.env.STEAM_API_KEY, steamId), { since, minHours })
+  const games = played.filter(g => !ignored.has(g.appid))
+  const skipped = played.filter(g => ignored.has(g.appid))
   await addDetails(games.filter(g => g.name === undefined))
   const { missing, unsure, replayed } = compare(games, entries)
   await addDetails([...missing, ...unsure, ...replayed])
@@ -214,6 +229,9 @@ async function main() {
   for (const game of unsure) console.log(`${format(game)}  ≈ ${game.similar.title} (${game.similar.file})`)
   console.log(`\nRejoués, listés ailleurs que dans l'année de la dernière partie : ${replayed.length}`)
   for (const game of replayed) console.log(`${format(game)}  (${game.files.join(', ')})`)
+  if (skipped.length > 0) {
+    console.log(`\nIgnorés : ${skipped.length} (${skipped.map(g => ignored.get(g.appid)).join(', ')})`)
+  }
 }
 
 if (import.meta.main) {
