@@ -30,8 +30,7 @@ const list = entries => entries.map(e => `- [${e.title}](${e.link})`).join('\n')
 // Une ligne par fichier, le plus récent d'abord.
 const byFile = entries =>
   [...Map.groupBy(entries, e => e.file)]
-    .sort(([a], [b]) => b.localeCompare(a))
-    .sort(([a], [b]) => a.startsWith('avant') - b.startsWith('avant'))
+    .sort(([a], [b]) => a.startsWith('avant') - b.startsWith('avant') || b.localeCompare(a))
     .map(([file, group]) => `- **${file.replace('.md', '').replace('-', ' ')}** : ${group.map(e => `[${e.title}](${e.link})`).join(', ')}`)
     .join('\n')
 

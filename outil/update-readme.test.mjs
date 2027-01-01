@@ -15,6 +15,22 @@ test('les ancres suivent celles de GitHub', () => {
   ])
 })
 
+test('remplace la partie générée, sans les sections vides', () => {
+  const lists = [...parseList('2023.md', '- Tunic (20h) ⭐'), ...parseList('2026.md', '# 2026\n\n## Hades\n\n⭐ _deuxième fois_\n')]
+  const [start, end] = ['<!-- Généré par `node outil/update-readme.mjs`, ne pas modifier -->', '<!-- Fin de la partie générée -->']
+  assert.equal(updateReadme(`avant\n${start}\nvieux\n${end}\naprès`, lists), `avant
+${start}
+
+## Coups de cœur
+
+- **2026** : [Hades](2026.md#hades)
+- **2023** : [Tunic](2023.md)
+- [Favoris d'avant 2022](avant-2022.md)
+
+${end}
+après`)
+})
+
 test('le README est à jour', () => {
   const readme = readFileSync(join(import.meta.dirname, '..', 'README.md'), 'utf8')
   assert.equal(readme, updateReadme(readme, readLists()), 'lancer node outil/update-readme.mjs')

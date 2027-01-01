@@ -43,30 +43,30 @@ const sameTitle = (a, b) => a.replaceAll(' ', '') === b.replaceAll(' ', '') || s
 
 // Les jeux d'un fichier : un par titre `## ` sous un `# <année>`, sinon un par élément de liste de premier niveau.
 export function parseList(file, content) {
-  const byHeading = /^# \d{4}\n/.test(content)
+  const byHeading = /^# \d{4}\s*\n/.test(content)
   const entries = []
   const lines = content.split('\n')
   for (const [i, line] of lines.entries()) {
-    const text = line.match(byHeading ? /^## (.+)/ : /^(?:-|\d+\.)\s+(.+)/)?.[1].replace(/ ⭐$/, '')
+    const text = line.match(byHeading ? /^## (.+)/ : /^(?:-|\d+\.)\s+(.+)/)?.[1]
     if (text === undefined) continue
 
-    const title = text.match(/^\[([^\]]+)\]/)?.[1] ?? text.replace(/ \(.*/, '')
+    const title = text.match(/^\[([^\]]+)\]/)?.[1] ?? text.replace(/ [(⭐].*/, '')
     const titles = [title]
     // Le titre Wikipédia rattrape les titres traduits ou mal orthographiés.
     const slug = text.match(/wikipedia\.org\/wiki\/([^\s#]+)\)/)?.[1]
     if (slug !== undefined) titles.push(decodeURIComponent(slug).replace(/_\(.*/, '').replaceAll('_', ' '))
 
     const appid = text.match(/store\.steampowered\.com\/app\/(\d+)/)?.[1]
-    // La ligne d'infos suit le titre ; une puce est déjà une impression.
-    const info = byHeading ? (lines.slice(i + 1).find(l => l.trim() !== '') ?? '') : line
-    const notes = byHeading ? (info.match(/^(?:⭐ )?_([^_]+)_/)?.[1] ?? '') : (text.match(/\([^()]*\)/g) ?? []).join(' ')
+    // La ligne d'infos suit le titre, sauf si c'est déjà une impression ou le jeu suivant.
+    const info = byHeading ? (lines.slice(i + 1).find(l => l.trim() !== '')?.match(/^(?!- |#).*/)?.[0] ?? '') : text
+    const notes = byHeading ? info.replace(/\[[^\]]*\]\([^)]*\)/g, '') : (info.match(/\([^()]*\)/g) ?? []).join(' ')
     entries.push({
       file,
       title,
       heading: byHeading ? text.replace(/^\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/, '$1') : undefined,
-      playing: /\ben cours\b/.test(notes),
-      paused: /\ben pause\b/.test(notes),
-      starred: byHeading ? info.startsWith('⭐') : info.endsWith(' ⭐'),
+      playing: notes.includes('en cours'),
+      paused: notes.includes('en pause'),
+      starred: info.includes('⭐'),
       appid: appid && Number(appid),
       keys: titles.map(t => words(t).join(' ')),
     })

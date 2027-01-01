@@ -47,7 +47,7 @@ test('lit un jeu par titre, sans prendre les impressions pour des jeux', () => {
 
 ## [The Hex](https://en.wikipedia.org/wiki/The_Hex_(video_game)), Chapter 1
 
-⭐ _en cours, Xbox_ ([Origami](https://youtu.be/x))
+⭐ ([Origami](https://youtu.be/x)) _en cours, Xbox_
 
 - [Absent](https://store.steampowered.com/app/3/) en pause
 

@@ -10,7 +10,7 @@ Chaque information n'a qu'une place ; ailleurs, mettre un lien.
 - Repris sans avoir été terminé, même _en pause_ ou _abandonné_ : le remettre _en cours_ ; depuis une autre année, déplacer l'entrée avec ses impressions et ajouter _commencé en 2025_.
 - À chaque mise à jour des listes, passer _en pause_ sans demander les jeux _en cours_ sans partie depuis 2 mois, d'après `node outil/played-games.mjs` ; si la date est inconnue, demander. _abandonné_ : seulement si le joueur le dit.
 - Déjà terminé et refait : nouvelle entrée, avec _deuxième fois_.
-- Après tout travail sur les listes : `node outil/update-readme.mjs`.
+- Après tout travail sur les listes : `node outil/update-readme.mjs`, ce qui rattrape aussi les modifications faites à la main.
 - Nouvelle année : créer son fichier, commençant par `# <année>`, et l'ajouter au [README](README.md).
 
 ## Format
