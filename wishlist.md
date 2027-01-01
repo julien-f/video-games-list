@@ -37,7 +37,6 @@
 1. [UFO 50](https://store.steampowered.com/app/1147860/UFO_50/)
 1. [Beyond Galaxyland](https://store.steampowered.com/app/1543710/Beyond_Galaxyland/) ([Les Indécrottables](https://www.youtube.com/live/RMACHv3ROwU?si=trNr-bnoIL52iRQX&t=6682))
 1. [Nine Sols](https://en.wikipedia.org/wiki/Nine_Sols) ([ExServ](https://youtu.be/1UysLhMsSTc))
-1. [Balatro](https://store.steampowered.com/app/2379780/Balatro/)
 1. Elden Ring: Shadow of the Erdtree ([ExServ](https://www.youtube.com/watch?v=EUTmBVs6lmU))
 1. [Animal Well](https://store.steampowered.com/app/813230/ANIMAL_WELL/)
 1. [Penny's Big Breakaway](https://store.steampowered.com/app/1955230/Pennys_Big_Breakaway/) ([Digital Foundry](https://www.youtube.com/watch?v=qdNPlk121lk))
