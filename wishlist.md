@@ -8,7 +8,6 @@
 1. [Castlevania: Belmont's Curse](https://en.wikipedia.org/wiki/Castlevania:_Belmont%27s_Curse)
 1. [Pragmata](https://en.wikipedia.org/wiki/Pragmata)
 1. [007 First Light](https://en.wikipedia.org/wiki/007_First_Light)
-1. [Esoteric Ebb](https://store.steampowered.com/app/2057760/Esoteric_Ebb/)
 1. [Cairn](https://www.thegamebakers.com/cairn/)
 1. [Mina the Hollower](https://en.wikipedia.org/wiki/Mina_the_Hollower)
 1. [Saros](https://en.wikipedia.org/wiki/Saros_(video_game))
