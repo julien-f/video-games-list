@@ -83,6 +83,7 @@
 
 ## 2018
 
+1. [Red Dead Redemption II](https://en.wikipedia.org/wiki/Red_Dead_Redemption_2)
 1. [Dark Souls: Remastered](https://en.wikipedia.org/wiki/Dark_Souls_(video_game))
 
 ## 2017
@@ -114,3 +115,7 @@
 ## 2007
 
 1. [Super Mario Galaxy](https://en.wikipedia.org/wiki/Super_Mario_Galaxy)
+
+## 1991
+
+1. [The Legend of Zelda: A Link to the Past](https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_A_Link_to_the_Past)

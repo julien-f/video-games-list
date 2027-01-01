@@ -13,3 +13,4 @@ switch:010093801237c000 2026-09-16 Metroid Dread (relancé pour tester)
 switch:0100a5c00d162000 2026-11-16 Cuphead
 switch:01000b900d8b0000 2026-03-22 Cadence of Hyrule
 switch:0100152000022000 2026-11-09 Mario Kart 8 Deluxe
+psn:cusa01780_00 Spotify (pas un jeu)

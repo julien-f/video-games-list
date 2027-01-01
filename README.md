@@ -8,7 +8,6 @@ Les jeux auxquels j'ai joué, avec mes impressions, et ceux qui me tentent.
   - _en cours_ : j'y joue en ce moment ; _en pause_ : peut-être repris plus tard ; _abandonné_ : plus envie d'y jouer
 - **Envies** : [wishlist](wishlist.md), par année de sortie
 - **Joués avant 2022**, sans date, par console, avec mes favoris : [avant-2022](avant-2022.md)
-- **À classer** : [NDS et GameBoy Advance](NDS.md), [PS4](PS4.md)
 
 Conventions d'édition : [CLAUDE.md](CLAUDE.md).
 

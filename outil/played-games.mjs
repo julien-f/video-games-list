@@ -25,7 +25,6 @@ const PLAYSTATION_REDIRECT = 'com.scee.psxandroid.scecompcall://redirect'
 const ROOT = join(import.meta.dirname, '..')
 const ENV_FILE = join(ROOT, '.env')
 const NOT_PLAYED_FILES = new Set(['CLAUDE.md', 'README.md', 'wishlist.md'])
-const NOT_PLAYED_SECTION = /^#+ *(wanted|todo)\b/i
 
 const words = title =>
   title
@@ -45,11 +44,9 @@ const sameTitle = (a, b) => a.replaceAll(' ', '') === b.replaceAll(' ', '') || s
 // Les entrées de premier niveau d'un fichier : leurs titres possibles et leur appid Steam éventuel.
 export function parseList(file, content) {
   const entries = []
-  let played = true
   for (const line of content.split('\n')) {
-    if (line.startsWith('#')) played = !NOT_PLAYED_SECTION.test(line)
     const text = line.match(/^(?:-|\d+\.)\s+(.+)/)?.[1]
-    if (!played || text === undefined) continue
+    if (text === undefined) continue
 
     const title = text.match(/^\[([^\]]+)\]/)?.[1] ?? text.replace(/ \(.*/, '')
     const titles = [title]

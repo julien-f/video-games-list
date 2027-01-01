@@ -26,3 +26,11 @@
 ## Wii
 
 - Mario Kart Wii
+
+## NDS
+
+- The Legend of Zelda: Phantom Hourglass (en pause)
+
+## GameBoy Advance
+
+- The Legend of Zelda: The Minish Cap (abandonné vers la fin)

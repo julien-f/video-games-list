@@ -71,12 +71,6 @@ test("signale un jeu rejoué s'il n'est pas dans l'année de la dernière partie
   assert.deepEqual(replayed.map(g => [g.name, g.files]), [['TUNIC', ['2024.md']]])
 })
 
-test('ignore les envies des archives', () => {
-  const content = '# Top games\n\n- Celeste\n\n# Wanted\n\n- Prey'
-  const games = [{ appid: 1, name: 'Celeste' }, { appid: 2, name: 'Prey' }]
-  assert.deepEqual(compareNames(content, games), { missing: ['Prey'], unsure: [] })
-})
-
 test('lit les jeux ignorés, avec ou sans raison', () => {
   const content = '# commentaire\n\nsteam:1 Jeu A (démo)\nsteam:2 Jeu B\nswitch:01AB 2026-06-01 Jeu C\n'
   assert.deepEqual([...parseIgnored(content)], [
