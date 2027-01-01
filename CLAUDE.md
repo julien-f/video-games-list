@@ -1,0 +1,23 @@
+# Conventions d'édition
+
+Rôle des fichiers et vocabulaire : @README.md
+
+Chaque information n'a qu'une place ; ailleurs, mettre un lien.
+
+## Jeu commencé
+
+- L'ajouter à la fin du fichier de l'année en cours et le retirer de la [wishlist](wishlist.md).
+- Nouvelle année : créer son fichier et l'ajouter au [README](README.md).
+
+## Format
+
+- Modèle : les entrées de [2026](2026.md). Ne pas convertir 2022 et 2023, qui ont un format plus ancien.
+- Lien du titre : Wikipédia de préférence, sinon Steam ou le site officiel.
+- Entre parenthèses après le titre, si utile : _en cours_ ou _abandonné_, plateforme, avec qui.
+- Impressions en sous-liste, indentée de 3 espaces par niveau.
+- Wishlist : année la plus récente en haut ; vidéos qui parlent du jeu entre parenthèses après le titre.
+
+## Contenu
+
+- Ne jamais inventer ni reformuler un avis ; ne corriger que les fautes évidentes.
+- Un même titre peut désigner deux jeux (les deux _Piece by Piece_ de 2026) ou une nouvelle partie (_Tunic_) : comparer les liens avant de conclure à un doublon.
