@@ -41,25 +41,44 @@ const idOf = game => game.id ?? `steam:${game.appid}`
 const sortWords = key => key.split(' ').sort().join(' ')
 const sameTitle = (a, b) => a.replaceAll(' ', '') === b.replaceAll(' ', '') || sortWords(a) === sortWords(b)
 
-// Les entrées de premier niveau d'un fichier : leurs titres possibles et leur appid Steam éventuel.
+// Les jeux d'un fichier : un par titre `## ` sous un `# <année>`, sinon un par élément de liste de premier niveau.
 export function parseList(file, content) {
+  const byHeading = /^# \d{4}\s*\n/.test(content)
+  if (!byHeading && /^## \[/m.test(content)) throw new Error(`${file} doit commencer par « # <année> »`)
   const entries = []
-  for (const line of content.split('\n')) {
-    const text = line.match(/^(?:-|\d+\.)\s+(.+)/)?.[1]
+  const lines = content.split('\n')
+  for (const [i, line] of lines.entries()) {
+    const text = line.match(byHeading ? /^## (.+)/ : /^(?:-|\d+\.)\s+(.+)/)?.[1]
     if (text === undefined) continue
 
-    const title = text.match(/^\[([^\]]+)\]/)?.[1] ?? text.replace(/ \(.*/, '')
+    const title = text.match(/^\[([^\]]+)\]/)?.[1] ?? text.replace(/ [(⭐].*/, '')
     const titles = [title]
     // Le titre Wikipédia rattrape les titres traduits ou mal orthographiés.
     const slug = text.match(/wikipedia\.org\/wiki\/([^\s#]+)\)/)?.[1]
     if (slug !== undefined) titles.push(decodeURIComponent(slug).replace(/_\(.*/, '').replaceAll('_', ' '))
 
     const appid = text.match(/store\.steampowered\.com\/app\/(\d+)/)?.[1]
-    const playing = /\([^()]*\ben cours\b[^()]*\)/.test(text)
-    entries.push({ file, title, playing, appid: appid && Number(appid), keys: titles.map(t => words(t).join(' ')) })
+    // La ligne d'infos suit le titre, sauf si c'est déjà une impression ou le jeu suivant.
+    const info = byHeading ? (lines.slice(i + 1).find(l => l.trim() !== '')?.match(/^(?![-*] |\d+\. |#).*/)?.[0] ?? '') : text
+    const notes = (info.replace(/\]\([^)]*\)/g, ']').match(byHeading ? /_[^_]+_/g : /\([^()]*\)/g) ?? []).join(' ')
+    entries.push({
+      file,
+      title,
+      heading: byHeading ? text.replace(/^\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/, '$1') : undefined,
+      playing: notes.includes('en cours'),
+      paused: notes.includes('en pause'),
+      starred: info.includes('⭐'),
+      appid: appid && Number(appid),
+      keys: titles.map(t => words(t).join(' ')),
+    })
   }
   return entries
 }
+
+export const readLists = () =>
+  readdirSync(ROOT)
+    .filter(f => f.endsWith('.md') && !NOT_PLAYED_FILES.has(f))
+    .flatMap(f => parseList(f, readFileSync(join(ROOT, f), 'utf8')))
 
 // Une ligne par jeu, `<identifiant> [<dernière partie>] <nom> (<raison>)` ; une ligne mal formée échoue plutôt que d'être sautée.
 export function parseIgnored(content) {
@@ -481,9 +500,9 @@ function monthsAgo(months) {
 
 export function format(game) {
   const { id, appid, platform, name, hours, lastPlayed, ignoredUntil, details } = game
-  const title = platform ? `${name} (${platform})` : `[${name}](https://store.steampowered.com/app/${appid}/)`
-  const line = `${isoDate(lastPlayed)} ${(hours?.toFixed(1) ?? '?').padStart(6)} h  1. ${title}`
-  const hint = [ignoredUntil && `rejoué, ignoré jusqu'au ${ignoredUntil}`, hints(game, details), id].filter(Boolean).join(' ; ')
+  const title = platform ? name : `[${name}](https://store.steampowered.com/app/${appid}/)`
+  const line = `${isoDate(lastPlayed)} ${(hours?.toFixed(1) ?? '?').padStart(6)} h  ## ${title}`
+  const hint = [platform, ignoredUntil && `rejoué, ignoré jusqu'au ${ignoredUntil}`, hints(game, details), id].filter(Boolean).join(' ; ')
   return hint ? `${line}  — ${hint}` : line
 }
 
@@ -531,9 +550,7 @@ async function main() {
 
   if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE)
 
-  const entries = readdirSync(ROOT)
-    .filter(f => f.endsWith('.md') && !NOT_PLAYED_FILES.has(f))
-    .flatMap(f => parseList(f, readFileSync(join(ROOT, f), 'utf8')))
+  const entries = readLists()
   const ignored = parseIgnored(readFileSync(join(import.meta.dirname, 'ignored-games.txt'), 'utf8'))
   const { games: found, pcOnly } = await fetchSources(since)
   const played = playedGames(found, { since, minHours })
