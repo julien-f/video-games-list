@@ -13,7 +13,7 @@ Conventions d'édition : [CLAUDE.md](CLAUDE.md).
 
 ## Retrouver les jeux Steam à ajouter
 
-- `node played-games.mjs` affiche les jeux joués depuis un an et absents des listes, d'après [Playshelf](https://steam.isonoe.net) ; il ne modifie rien.
+- `node played-games.mjs` affiche les jeux joués depuis un an et absents des listes, et à part ceux listés une autre année, d'après [Playshelf](https://steam.isonoe.net) ; il ne modifie rien.
 - Options : `--since 2026-06-01` (dernière partie depuis cette date), `--min-hours 2` (temps de jeu total, 1 h par défaut).
 - Prérequis : Node 24.2 ou plus, et un fichier `.env` contenant `STEAM_ID=<identifiant à 17 chiffres>`.
 - Tests : `node --test`.

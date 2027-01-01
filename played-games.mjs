@@ -38,20 +38,25 @@ export function parseList(file, content) {
   return entries
 }
 
-// `missing` : rien de ressemblant dans les listes ; `unsure` : un titre commence par l'autre (édition, suite, DLC).
+// `missing` : rien de ressemblant dans les listes ; `unsure` : un titre commence par l'autre (édition, suite, DLC) ;
+// `replayed` : listé, mais pas dans le fichier de l'année de la dernière partie.
 export function compare(games, entries) {
-  const appids = new Set(entries.map(e => e.appid))
-  const keys = new Set(entries.flatMap(e => e.keys))
   const missing = []
   const unsure = []
+  const replayed = []
   for (const game of games) {
     const key = words(game.name).join(' ')
-    if (appids.has(game.appid) || keys.has(key)) continue
+    const listed = entries.filter(e => e.appid === game.appid || e.keys.includes(key))
+    if (listed.length > 0) {
+      const files = [...new Set(listed.map(e => e.file))]
+      if (!files.includes(`${game.lastPlayed.getFullYear()}.md`)) replayed.push({ ...game, files })
+      continue
+    }
     const similar = entries.find(e => e.keys.some(k => k && (key.startsWith(k + ' ') || k.startsWith(key + ' '))))
     if (similar) unsure.push({ ...game, similar })
     else missing.push(game)
   }
-  return { missing, unsure }
+  return { missing, unsure, replayed }
 }
 
 // L'API n'a pas de contrat stable : mieux vaut échouer que de conclure « rien à ajouter ».
@@ -114,13 +119,15 @@ async function main() {
     .filter(f => f.endsWith('.md') && !NOT_PLAYED_FILES.has(f))
     .flatMap(f => parseList(f, readFileSync(join(dir, f), 'utf8')))
   const games = playedGames(await fetchLibrary(steamId), steamId, { since, minHours })
-  const { missing, unsure } = compare(games, entries)
+  const { missing, unsure, replayed } = compare(games, entries)
 
   console.log(`${games.length} jeux joués depuis le ${isoDate(since)}, ${minHours} h ou plus au total`)
   console.log(`\nAbsents des listes : ${missing.length}`)
   for (const game of missing) console.log(format(game))
   console.log(`\nPeut-être déjà listés : ${unsure.length}`)
   for (const game of unsure) console.log(`${format(game)}  ≈ ${game.similar.title} (${game.similar.file})`)
+  console.log(`\nRejoués, listés ailleurs que dans l'année de la dernière partie : ${replayed.length}`)
+  for (const game of replayed) console.log(`${format(game)}  (${game.files.join(', ')})`)
 }
 
 if (import.meta.main) {
