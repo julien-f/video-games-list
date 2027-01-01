@@ -4,9 +4,9 @@ Rôle des fichiers et vocabulaire : @README.md
 
 Chaque information n'a qu'une place ; ailleurs, mettre un lien.
 
-## Jeu commencé
+## Jeu commencé ou repris
 
-- L'ajouter à la fin du fichier de l'année en cours et le retirer de la [wishlist](wishlist.md).
+- Le mettre à la fin du fichier de l'année en cours (l'y déplacer s'il y est déjà) et le retirer de la [wishlist](wishlist.md).
 - Nouvelle année : créer son fichier et l'ajouter au [README](README.md).
 
 ## Format
