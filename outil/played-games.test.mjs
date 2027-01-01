@@ -42,6 +42,27 @@ test('reconnaît un jeu par lien Steam, titre ou titre Wikipédia', () => {
   assert.deepEqual(compareNames(content, games), { missing: ['Absent'], unsure: [] })
 })
 
+test('lit un jeu par titre, sans prendre les impressions pour des jeux', () => {
+  const content = `# 2026
+
+## [The Hex](https://en.wikipedia.org/wiki/The_Hex_(video_game)), Chapter 1
+
+⭐ _en cours, Xbox_ ([Origami](https://youtu.be/x))
+
+- [Absent](https://store.steampowered.com/app/3/) en pause
+
+## Tunic
+
+- pas _en cours_
+`
+  const pick = e => [e.title, e.heading, e.playing, e.paused, e.starred]
+  assert.deepEqual(parseList('2026.md', content).map(pick), [
+    ['The Hex', 'The Hex, Chapter 1', true, false, true],
+    ['Tunic', 'Tunic', false, false, false],
+  ])
+  assert.deepEqual(parseList('avant-2022.md', '# Avant\n\n## NDS\n\n- Zelda (en pause)').map(e => [e.title, e.paused]), [['Zelda', true]])
+})
+
 test('compare par titre un jeu sans appid', () => {
   const games = [
     { id: 'xbox:1', name: 'CloverPit' },
@@ -133,7 +154,7 @@ test('lit et affiche les jeux Switch', () => {
     firstPlayedAt: '2025-06-01T12:00:00Z', lastPlayedAt: '2026-06-01T12:00:00Z',
   }
   const [game] = switchGames({ playHistories: [history] })
-  assert.equal(format(game), '2026-06-01    1.5 h  1. Jeu (Switch)  — commencé en 2025 ; switch:0100ab')
+  assert.equal(format(game), '2026-06-01    1.5 h  ## Jeu  — Switch ; commencé en 2025 ; switch:0100ab')
   assert.match(format({ ...game, hours: undefined }), / {5}\? h/)
   assert.throws(() => switchGames({ playHistories: [{ ...history, lastPlayedAt: 1780000000 }] }), /date inattendue/)
   assert.throws(() => switchGames({}), /inattendue/)
