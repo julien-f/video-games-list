@@ -139,7 +139,7 @@ test('lit et affiche les jeux Switch', () => {
 
 test('écrit le jeton sans toucher aux autres lignes', () => {
   assert.equal(setEnv('A=1', 'T', 'x'), 'A=1\nT=x\n')
-  assert.equal(setEnv('T=vieux\nA=1\n', 'T', 'x'), 'A=1\nT=x\n')
+  assert.equal(setEnv('T=vieux\nA=1\n\nB=2\n', 'T', 'x'), 'A=1\n\nB=2\nT=x\n')
 })
 
 test('donne des indices sur le début, la sortie et la fin', () => {

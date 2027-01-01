@@ -294,7 +294,8 @@ async function fetchSwitch(sessionToken) {
 }
 
 export function setEnv(content, name, value) {
-  const lines = content.split('\n').filter(line => line !== '' && !line.startsWith(`${name}=`))
+  const lines = content.split('\n').filter(line => !line.startsWith(`${name}=`))
+  if (lines.at(-1) === '') lines.pop()
   return [...lines, `${name}=${value}`, ''].join('\n')
 }
 
@@ -452,7 +453,8 @@ async function main() {
     console.log(`\nIgnorés : ${skipped.length} (${skipped.map(g => ignored.get(idOf(g))).join(', ')})`)
   }
   const known = [...entries, ...found.filter(g => g.name).map(g => ({ keys: [words(g.name).join(' ')] }))]
-  const pcMissing = compare(pcOnly.filter(g => !ignored.has(idOf(g))), known).missing
+  const pc = compare(pcOnly.filter(g => !ignored.has(idOf(g))), known)
+  const pcMissing = [...pc.missing, ...pc.unsure]
   if (pcMissing.length > 0) {
     console.log(`\nAutres jeux PC vus par l'appli Xbox : ${pcMissing.map(g => `${g.name} (${g.id})`).join(', ')}`)
   }
