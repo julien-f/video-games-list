@@ -1,6 +1,6 @@
 # Conventions d'édition
 
-Rôle des fichiers et vocabulaire : @README.md
+Rôle des fichiers et vocabulaire : @README.md ; recherche des jeux à ajouter : [outil](outil/README.md)
 
 Chaque information n'a qu'une place ; ailleurs, mettre un lien.
 
@@ -8,7 +8,7 @@ Chaque information n'a qu'une place ; ailleurs, mettre un lien.
 
 - Le mettre à la fin du fichier de l'année en cours (l'y déplacer s'il y est déjà) et le retirer de la [wishlist](wishlist.md).
 - Repris sans avoir été terminé, même _en pause_ ou _abandonné_ : le remettre _en cours_ ; depuis une autre année, déplacer l'entrée avec ses impressions et ajouter _commencé en 2025_.
-- À chaque mise à jour des listes, passer _en pause_ sans demander les jeux _en cours_ sans partie depuis 2 mois, d'après `node played-games.mjs` ; si la date est inconnue, demander. _abandonné_ : seulement si le joueur le dit.
+- À chaque mise à jour des listes, passer _en pause_ sans demander les jeux _en cours_ sans partie depuis 2 mois, d'après `node outil/played-games.mjs` ; si la date est inconnue, demander. _abandonné_ : seulement si le joueur le dit.
 - Déjà terminé et refait : nouvelle entrée, avec _deuxième fois_.
 - Nouvelle année : créer son fichier et l'ajouter au [README](README.md).
 

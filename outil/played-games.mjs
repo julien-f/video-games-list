@@ -22,7 +22,8 @@ const PLAYSTATION_GAMES = 'https://m.np.playstation.com/api/gamelist/v2/users/me
 const PLAYSTATION_CLIENT = '09515159-7237-4370-9b40-3806e67c0891'
 const PLAYSTATION_BASIC = 'MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A='
 const PLAYSTATION_REDIRECT = 'com.scee.psxandroid.scecompcall://redirect'
-const ENV_FILE = join(import.meta.dirname, '.env')
+const ROOT = join(import.meta.dirname, '..')
+const ENV_FILE = join(ROOT, '.env')
 const NOT_PLAYED_FILES = new Set(['CLAUDE.md', 'README.md', 'wishlist.md'])
 const NOT_PLAYED_SECTION = /^#+ *(wanted|todo)\b/i
 
@@ -332,7 +333,7 @@ async function fetchXbox(key, since) {
 }
 
 async function fetchSwitch(sessionToken) {
-  const refused = 'relancer node played-games.mjs --nintendo-login'
+  const refused = 'relancer node outil/played-games.mjs --nintendo-login'
   const { access_token: token } = await fetchJson('Nintendo', `${NINTENDO_ACCOUNTS}/api/token`, {
     refused,
     method: 'POST',
@@ -496,7 +497,7 @@ async function fetchSources(since) {
     ['Switch', 'NINTENDO_SESSION_TOKEN', NINTENDO_SESSION_TOKEN, () => fetchSwitch(NINTENDO_SESSION_TOKEN)],
     ['PlayStation', 'PSN_NPSSO', PSN_NPSSO, () => fetchPlaystation(PSN_NPSSO)],
   ]
-  if (sources.every(([, , value]) => !value)) throw new Error('aucune source configurée dans .env : voir le README')
+  if (sources.every(([, , value]) => !value)) throw new Error('aucune source configurée dans .env : voir outil/README.md')
   const [steam, xbox, nintendo, playstation] = await Promise.all(
     sources.map(async ([name, variable, value, fetchSource]) => {
       if (!value) {
@@ -529,13 +530,12 @@ async function main() {
   if (Number.isNaN(since.getTime())) throw new Error('--since attend une date AAAA-MM-JJ')
   if (Number.isNaN(minHours)) throw new Error('--min-hours attend un nombre')
 
-  const dir = import.meta.dirname
   if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE)
 
-  const entries = readdirSync(dir)
+  const entries = readdirSync(ROOT)
     .filter(f => f.endsWith('.md') && !NOT_PLAYED_FILES.has(f))
-    .flatMap(f => parseList(f, readFileSync(join(dir, f), 'utf8')))
-  const ignored = parseIgnored(readFileSync(join(dir, 'ignored-games.txt'), 'utf8'))
+    .flatMap(f => parseList(f, readFileSync(join(ROOT, f), 'utf8')))
+  const ignored = parseIgnored(readFileSync(join(import.meta.dirname, 'ignored-games.txt'), 'utf8'))
   const { games: found, pcOnly } = await fetchSources(since)
   const played = playedGames(found, { since, minHours })
   const games = played
