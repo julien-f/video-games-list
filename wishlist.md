@@ -43,7 +43,6 @@
 1. Pacific Drive
 1. [Animal Well](https://store.steampowered.com/app/813230/ANIMAL_WELL/)
 1. [Penny's Big Breakaway](https://store.steampowered.com/app/1955230/Pennys_Big_Breakaway/) ([Digital Foundry](https://www.youtube.com/watch?v=qdNPlk121lk))
-1. [Replaced](https://store.steampowered.com/app/1663850/REPLACED/)
 1. [Botany Manor](https://store.steampowered.com/app/1425350/Botany_Manor/)
 1. [No Rest for the Wicked](https://en.wikipedia.org/wiki/No_Rest_for_the_Wicked_(video_game))
 1. [30 Birds](https://store.steampowered.com/app/1708770/30_Birds/) ([At0mium](https://youtu.be/0Q6dDfh8o8o?))
