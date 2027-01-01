@@ -51,7 +51,8 @@ export function parseList(file, content) {
     if (slug !== undefined) titles.push(decodeURIComponent(slug).replace(/_\(.*/, '').replaceAll('_', ' '))
 
     const appid = text.match(/store\.steampowered\.com\/app\/(\d+)/)?.[1]
-    entries.push({ file, title, appid: appid && Number(appid), keys: titles.map(t => words(t).join(' ')) })
+    const playing = /\([^()]*\ben cours\b[^()]*\)/.test(text)
+    entries.push({ file, title, playing, appid: appid && Number(appid), keys: titles.map(t => words(t).join(' ')) })
   }
   return entries
 }
@@ -74,6 +75,21 @@ export function isIgnored(ignored, game) {
   return entry !== undefined && (entry.until === undefined || isoDate(game.lastPlayed) <= entry.until)
 }
 
+const isListedAs = (game, entry) => {
+  const key = words(game.name ?? '').join(' ')
+  return (entry.appid !== undefined && entry.appid === game.appid) || entry.keys.some(k => sameTitle(k, key))
+}
+
+// Les entrées _en cours_ sans partie depuis `before`, avec la dernière connue.
+export const idleEntries = (entries, games, before) =>
+  entries
+    .filter(e => e.playing)
+    .map(e => {
+      const dates = games.filter(g => isListedAs(g, e)).map(g => g.lastPlayed)
+      return { ...e, lastPlayed: dates.sort((a, b) => b - a)[0] }
+    })
+    .filter(e => e.lastPlayed === undefined || e.lastPlayed < before)
+
 // `missing` : rien de ressemblant dans les listes ; `unsure` : un titre commence par l'autre (édition, suite, DLC) ;
 // `replayed` : listé, mais pas dans le fichier de l'année de la dernière partie.
 export function compare(games, entries) {
@@ -82,9 +98,7 @@ export function compare(games, entries) {
   const replayed = []
   for (const game of games) {
     const key = words(game.name).join(' ')
-    const listed = entries.filter(
-      e => (e.appid !== undefined && e.appid === game.appid) || e.keys.some(k => sameTitle(k, key)),
-    )
+    const listed = entries.filter(e => isListedAs(game, e))
     if (listed.length > 0) {
       const files = [...new Set(listed.map(e => e.file))]
       if (!files.includes(`${game.lastPlayed.getFullYear()}.md`)) replayed.push({ ...game, files })
@@ -380,10 +394,10 @@ async function addDetails(games) {
 
 const isoDate = date => date.toLocaleDateString('sv')
 
-function oneYearAgo() {
+function monthsAgo(months) {
   const date = new Date()
   date.setHours(0, 0, 0, 0)
-  date.setFullYear(date.getFullYear() - 1)
+  date.setMonth(date.getMonth() - months)
   return date
 }
 
@@ -431,7 +445,7 @@ async function main() {
     },
   })
   if (values['nintendo-login']) return nintendoLogin()
-  const since = values.since === undefined ? oneYearAgo() : new Date(`${values.since}T00:00`)
+  const since = values.since === undefined ? monthsAgo(12) : new Date(`${values.since}T00:00`)
   const minHours = Number(values['min-hours'])
   if (Number.isNaN(since.getTime())) throw new Error('--since attend une date AAAA-MM-JJ')
   if (Number.isNaN(minHours)) throw new Error('--min-hours attend un nombre')
@@ -460,6 +474,17 @@ async function main() {
   for (const game of unsure) console.log(`${format(game)}  ≈ ${game.similar.title} (${game.similar.file})`)
   console.log(`\nRejoués, listés ailleurs que dans l'année de la dernière partie : ${replayed.length}`)
   for (const game of replayed) console.log(`${format(game)}  (${game.files.join(', ')})`)
+  // Avec un --since plus récent, des parties Xbox manqueraient.
+  const idleSince = monthsAgo(2)
+  if (since <= idleSince) {
+    // `games` nomme aussi les jeux empruntés ; une partie ignorée ne compte pas.
+    const counted = found.filter(g => g.lastPlayed && !isIgnored(ignored, g))
+    const idle = idleEntries(entries, [...counted, ...games], idleSince)
+    console.log(`\nEn cours, sans partie depuis 2 mois : ${idle.length}`)
+    for (const { title, file, lastPlayed } of idle) {
+      console.log(`${lastPlayed ? isoDate(lastPlayed) : 'inconnue  '}  ${title} (${file})`)
+    }
+  }
   if (skipped.length > 0) {
     console.log(`\nIgnorés : ${skipped.length} (${skipped.map(g => ignored.get(idOf(g)).name).join(', ')})`)
   }

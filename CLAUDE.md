@@ -7,7 +7,8 @@ Chaque information n'a qu'une place ; ailleurs, mettre un lien.
 ## Jeu commencé ou repris
 
 - Le mettre à la fin du fichier de l'année en cours (l'y déplacer s'il y est déjà) et le retirer de la [wishlist](wishlist.md).
-- En cours depuis une autre année : déplacer l'entrée avec ses impressions et ajouter _commencé en 2025_. Une fois le jeu terminé ou abandonné, elle ne change plus d'année.
+- Repris sans avoir été terminé, même _en pause_ ou _abandonné_ : le remettre _en cours_ ; depuis une autre année, déplacer l'entrée avec ses impressions et ajouter _commencé en 2025_.
+- À chaque mise à jour des listes, passer _en pause_ sans demander les jeux _en cours_ sans partie depuis 2 mois, d'après `node played-games.mjs` ; si la date est inconnue, demander. _abandonné_ : seulement si le joueur le dit.
 - Déjà terminé et refait : nouvelle entrée, avec _deuxième fois_.
 - Nouvelle année : créer son fichier et l'ajouter au [README](README.md).
 
@@ -15,7 +16,7 @@ Chaque information n'a qu'une place ; ailleurs, mettre un lien.
 
 - Modèle : les entrées de [2026](2026.md). Ne pas convertir 2022 et 2023, qui ont un format plus ancien.
 - Lien du titre : Wikipédia de préférence, sinon Steam ou le site officiel.
-- Entre parenthèses après le titre, si utile : _en cours_ ou _abandonné_, plateforme, avec qui.
+- Entre parenthèses après le titre, si utile : _en cours_, _en pause_ ou _abandonné_, plateforme, avec qui.
 - Impressions en sous-liste, indentée de 3 espaces par niveau.
 - Wishlist : année la plus récente en haut ; vidéos qui parlent du jeu entre parenthèses après le titre.
 
