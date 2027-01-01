@@ -6,6 +6,7 @@ steam:3349210 Darwin's Paradox! Tactical Octopus Action Demo (démo)
 steam:4407050 HYPNOS Demo (démo)
 xbox:1659804324 Ori and the Will of the Wisps (joué par Camille)
 xbox:1984127659 2026-11-22 The Planet Crafter
+xbox:2097321401 2026-11-23 Blue Prince (test de lancement)
 xbox:1792405589 2026-12-04 Sledding Game (à peine lancé)
 xbox:2064168993 2026-12-29 Age of Empires II: Definitive Edition
 switch:010093801237c000 2026-09-16 Metroid Dread (relancé pour tester)
