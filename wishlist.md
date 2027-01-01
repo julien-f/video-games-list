@@ -5,7 +5,6 @@
 
 ## 2026
 
-1. [The Legend of Zelda: Ocarina of Time](https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Ocarina_of_Time_(2026_video_game))
 1. [Castlevania: Belmont's Curse](https://en.wikipedia.org/wiki/Castlevania:_Belmont%27s_Curse)
 1. Pragmata
 1. 007 First Light
