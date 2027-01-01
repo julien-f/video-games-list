@@ -7,6 +7,8 @@ Chaque information n'a qu'une place ; ailleurs, mettre un lien.
 ## Jeu commencé ou repris
 
 - Le mettre à la fin du fichier de l'année en cours (l'y déplacer s'il y est déjà) et le retirer de la [wishlist](wishlist.md).
+- En cours depuis une autre année : déplacer l'entrée avec ses impressions et ajouter _commencé en 2025_. Une fois le jeu terminé ou abandonné, elle ne change plus d'année.
+- Déjà terminé et refait : nouvelle entrée, avec _deuxième fois_.
 - Nouvelle année : créer son fichier et l'ajouter au [README](README.md).
 
 ## Format
