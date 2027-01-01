@@ -232,6 +232,7 @@ const fetchPlayshelf = async steamId =>
 
 // ClientGetLastPlayedTimes n'est pas documenté : Playshelf prend le relais, sans dates de première partie.
 async function fetchGames(key, steamId) {
+  if (!/^\d{17}$/.test(steamId)) throw new Error('STEAM_ID doit avoir 17 chiffres')
   if (!key) {
     console.error('STEAM_API_KEY manque : ni premières parties, ni jeux empruntés')
     return fetchPlayshelf(steamId)
@@ -346,8 +347,11 @@ ${url}
     }),
   })
   if (typeof token !== 'string') throw new Error('réponse inattendue de Nintendo : pas de jeton')
-  const content = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : ''
-  if (content !== '') chmodSync(ENV_FILE, 0o600)
+  let content = ''
+  if (existsSync(ENV_FILE)) {
+    chmodSync(ENV_FILE, 0o600)
+    content = readFileSync(ENV_FILE, 'utf8')
+  }
   writeFileSync(ENV_FILE, setEnv(content, 'NINTENDO_SESSION_TOKEN', token), { mode: 0o600 })
   console.log('Connexion enregistrée dans .env, valable environ 2 ans.')
 }
@@ -388,7 +392,6 @@ export function format(game) {
 // Une source en échec ou non configurée ne prive pas des autres.
 async function fetchSources(since) {
   const { STEAM_API_KEY, STEAM_ID, OPENXBL_API_KEY, NINTENDO_SESSION_TOKEN } = process.env
-  if (STEAM_ID && !/^\d{17}$/.test(STEAM_ID)) throw new Error('STEAM_ID doit avoir 17 chiffres')
   const sources = [
     ['Steam', 'STEAM_ID', STEAM_ID, () => fetchGames(STEAM_API_KEY, STEAM_ID)],
     ['Xbox', 'OPENXBL_API_KEY', OPENXBL_API_KEY, () => fetchXbox(OPENXBL_API_KEY, since)],
