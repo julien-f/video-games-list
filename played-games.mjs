@@ -61,9 +61,9 @@ export function parseIgnored(content) {
   const ignored = new Map()
   for (const line of content.split('\n')) {
     if (line.trim() === '' || line.startsWith('#')) continue
-    const [, id, until, name] = line.match(/^(\d+|(?:xbox|switch):\w+)\s+(?:(\d{4}-\d\d-\d\d)\s+)?(.+?)(?:\s+\([^()]*\))?\s*$/i) ?? []
+    const [, id, until, name] = line.match(/^((?:steam|xbox|switch):\w+)\s+(?:(\d{4}-\d\d-\d\d)\s+)?(.+?)(?:\s+\([^()]*\))?\s*$/i) ?? []
     if (id === undefined) throw new Error(`ligne invalide dans ignored-games.txt : ${line}`)
-    ignored.set(id.includes(':') ? id.toLowerCase() : `steam:${id}`, { name, until })
+    ignored.set(id.toLowerCase(), { name, until })
   }
   return ignored
 }

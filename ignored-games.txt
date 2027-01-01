@@ -1,9 +1,9 @@
 # Jeux joués sur les comptes mais à ne pas lister : <identifiant> [<dernière partie>] <nom> (<raison>)
-# Identifiant : appid Steam, ou xbox:… ou switch:… tel qu'affiché par le script
+# Identifiant : steam:<numéro dans le lien Steam>, ou xbox:… ou switch:… tel qu'affiché par le script
 # Avec une date, le jeu est proposé de nouveau s'il est rejoué ensuite ; sans date, jamais
-990080 Hogwarts Legacy (joué par Camille avant qu'elle joue sur son propre compte)
-3349210 Darwin's Paradox! Tactical Octopus Action Demo (démo)
-4407050 HYPNOS Demo (démo)
+steam:990080 Hogwarts Legacy (joué par Camille avant qu'elle joue sur son propre compte)
+steam:3349210 Darwin's Paradox! Tactical Octopus Action Demo (démo)
+steam:4407050 HYPNOS Demo (démo)
 xbox:1659804324 Ori and the Will of the Wisps (joué par Camille)
 xbox:1984127659 2026-11-22 The Planet Crafter
 xbox:1792405589 2026-12-04 Sledding Game (à peine lancé)
