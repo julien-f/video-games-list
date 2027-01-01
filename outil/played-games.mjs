@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Liste les jeux Steam, Xbox et Switch joués récemment et absents des listes. Ne modifie aucune liste.
+// Liste les jeux Steam, Xbox, Switch et PlayStation joués récemment et absents des listes. Ne modifie aucune liste.
 
 import { createHash, randomBytes } from 'node:crypto'
 import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -351,6 +351,8 @@ async function fetchSwitch(sessionToken) {
 
 async function fetchPlaystation(npsso) {
   const refused = 'PSN_NPSSO périmé ou invalide, en recoller un dans .env'
+  // fetch citerait la valeur entière en refusant un en-tête mal formé.
+  if (!/^[\w-]+$/.test(npsso)) throw new Error(refused)
   const query = new URLSearchParams({
     access_type: 'offline',
     client_id: PLAYSTATION_CLIENT,
@@ -364,7 +366,7 @@ async function fetchPlaystation(npsso) {
     redirect: 'manual',
     signal: AbortSignal.timeout(60_000),
   })
-  if (res.status >= 500 || res.status === 429) throw new Error(`PlayStation a répondu ${res.status}`)
+  if (res.status >= 400) throw new Error(`PlayStation a répondu ${res.status}`)
   const location = res.headers.get('location') ?? ''
   const code = location.startsWith(PLAYSTATION_REDIRECT) && new URLSearchParams(location.split('?')[1]).get('code')
   if (!code) throw new Error(refused)
