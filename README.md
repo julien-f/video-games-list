@@ -10,3 +10,10 @@ Les jeux auxquels j'ai joué, avec mes impressions, et ceux qui me tentent.
 - **Archives par console**, plus mises à jour : [NDS et GameBoy Advance](NDS.md), [PC](PC.md), [PS4](PS4.md), [Switch](Switch.md), [Wii](Wii.md), [Xbox One](Xbox%20One.md)
 
 Conventions d'édition : [CLAUDE.md](CLAUDE.md).
+
+## Retrouver les jeux Steam à ajouter
+
+- `node played-games.mjs` affiche les jeux joués depuis un an et absents des listes, d'après [Playshelf](https://steam.isonoe.net) ; il ne modifie rien.
+- Options : `--since 2026-06-01` (dernière partie depuis cette date), `--min-hours 2` (temps de jeu total, 1 h par défaut).
+- Prérequis : Node 24.2 ou plus, et un fichier `.env` contenant `STEAM_ID=<identifiant à 17 chiffres>`.
+- Tests : `node --test`.
